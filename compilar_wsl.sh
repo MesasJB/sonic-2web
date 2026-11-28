@@ -36,10 +36,14 @@ em++ -std=c++17 -O2 -ftrivial-auto-var-init=zero -fno-strict-aliasing -fwrapv \
   RSDKv4/Scene3D.cpp RSDKv4/Script.cpp RSDKv4/Sprite.cpp RSDKv4/String.cpp RSDKv4/Text.cpp RSDKv4/Userdata.cpp \
   -o wasm/index.js -lm --bind -s USE_SDL=2 -s USE_SDL_IMAGE=2 -s 'SDL2_IMAGE_FORMATS=["png"]' \
   -s USE_OGG=1 -s USE_VORBIS=1 -s TOTAL_MEMORY=60MB -s ALLOW_MEMORY_GROWTH=1 \
-  -s FORCE_FILESYSTEM=1 -s EXPORTED_RUNTIME_METHODS=FS --preload-file Data.rsdk $MODFLAG
+  -s STACK_SIZE=5MB -s STACK_OVERFLOW_CHECK=1 -s FORCE_FILESYSTEM=1 -s EXPORTED_RUNTIME_METHODS=FS --preload-file Data.rsdk $MODFLAG
 
 echo "=== 4/4 Pagina ==="
 cp -f web/index.html wasm/index.html
 
 echo
 echo "=== LISTO === Los archivos quedaron en la carpeta wasm."
+
+# Empaqueta todo en un solo zip para descargarlo facil
+rm -f wasm.zip
+python3 -m zipfile -c wasm.zip wasm && echo "Descarga el archivo wasm.zip (clic derecho -> Download)."

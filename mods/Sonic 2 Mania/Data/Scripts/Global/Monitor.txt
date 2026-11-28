@@ -1,0 +1,819 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Monitor Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0 : object.contentsPos.y
+private alias object.value1 : object.timer
+private alias object.value2 : object.lineFrame
+private alias object.value3 : object.rewardPlayer
+private alias object.value4 : object.staticFrame
+private alias object.value5 : object.lineTimer
+private alias object.value31 : object.altContents
+
+// Monitor type aliases
+private alias 0  : MONITOR_BLANK
+private alias 1  : MONITOR_RINGS
+private alias 2  : MONITOR_SHIELD_BLUE
+private alias 3  : MONITOR_INVINCIBILITY
+private alias 4  : MONITOR_SPEEDSHOES
+private alias 5  : MONITOR_1UP_SONIC
+private alias 6  : MONITOR_1UP_TAILS
+private alias 7  : MONITOR_1UP_KNUX
+private alias 8  : MONITOR_SUPER
+private alias 9  : MONITOR_SHIELD_BUBBLE
+private alias 10 : MONITOR_SHIELD_FIRE
+private alias 11 : MONITOR_SHIELD_LIGHTNING
+private alias 12 : MONITOR_EGGMAN
+private alias 13 : MONITOR_TELEPORT
+private alias 14 : MONITOR_RANDOM
+private alias 15 : MONITOR_DEBUG_SHIELD
+private alias 16 : MONITOR_HYPER_RING
+private alias 17 : MONITOR_1UP_AMY // Origins exclusive
+private alias 18 : MONITOR_1UP_MIGHTY
+private alias 19 : MONITOR_1UP_RAY
+
+private alias 16 : MONITOR_COUNT
+
+// Monitor states
+private alias 0 : MONITOR_STATE_IDLE
+private alias 1 : MONITOR_STATE_FALL
+private alias 2 : MONITOR_STATE_FALLEN
+
+// Broken monitor states
+private alias 0 : MONITOR_STATE_RISE
+
+// Player Aliases
+private alias object.state : player.state
+private alias object.controlMode : player.controlMode
+private alias object.propertyValue : player.character
+private alias object.ypos : player.ypos
+private alias object.yvel : player.yvel
+private alias object.gravity : player.gravity
+private alias object.animation : player.animation
+private alias object.value16 : player.isSidekick
+private alias object.value17 : debugMode.currentSelection
+private alias object.value25 : player.gravityStrength
+private alias object.value40 : player.hitboxLeft
+private alias object.value38 : player.hitboxTop
+private alias object.value41 : player.hitboxRight
+private alias object.value39 : player.hitboxBottom
+private alias object.value35 : player.jumpAbilityState
+
+// Game Modes
+private alias 2 : MODE_TIMEATTACK
+
+// Shield Types Aliases
+private alias 0 : SHIELDTYPE_S2
+private alias 1 : SHIELDTYPE_S3
+private alias 2 : SHIELDTYPE_RAND_S2
+private alias 3 : SHIELDTYPE_RAND_S3
+
+// Path ID Aliases
+private alias 0 : PATH_A
+
+
+// ========================
+// Function Declarations
+// ========================
+
+reserve function Monitor_DebugDraw
+reserve function Monitor_DebugSpawn
+
+
+// ========================
+// Static Values
+// ========================
+
+private value Monitor_startDebugID = 0
+
+
+// ========================
+// Tables
+// ========================
+
+// This variant uses S2 shields only
+private table Monitor_randTypesTable_S2
+	1  // MONITOR_RINGS
+	2  // MONITOR_SHIELD_BLUE
+	3  // MONITOR_INVINCIBILITY
+	4  // MONITOR_SPEEDSHOES
+	5  // MONITOR_1UP_SONIC
+	6  // MONITOR_EGGMAN
+	13 // MONITOR_TELEPORT
+	1  // MONITOR_RINGS
+	2  // MONITOR_SHIELD_BLUE
+	1  // MONITOR_RINGS
+end table
+
+// This table uses S3 shields as well!
+private table Monitor_randTypesTable_S3
+	1  // MONITOR_RINGS
+	2  // MONITOR_SHIELD_BLUE
+	3  // MONITOR_INVINCIBILITY
+	4  // MONITOR_SPEEDSHOES
+	5  // MONITOR_1UP_SONIC
+	9  // MONITOR_SHIELD_BUBBLE
+	10 // MONITOR_SHIELD_FIRE
+	11 // MONITOR_SHIELD_LIGHTNING
+	6  // MONITOR_EGGMAN
+	13 // MONITOR_TELEPORT
+end table
+
+
+// ========================
+// Function Definitions
+// ========================
+
+private function Monitor_DebugDraw
+	DrawSprite(0)
+	
+	temp0 = debugMode[0].currentSelection
+	temp0 -= Monitor_startDebugID
+	if temp0 == MONITOR_1UP_SONIC
+#platform: USE_STANDALONE
+		temp0 += stage.playerListPos
+#endplatform
+#platform: USE_ORIGINS
+		// Since Amy's monitor ID isn't with the other characters, just force her icon to show up if we're playing as her
+		// (Not sure why they bothered since you can't spawn life monitors in Origins but whatever)
+		if stage.playerListPos != PLAYER_AMY
+			temp0 += stage.playerListPos
+		else
+			temp0 = 19
+		end if
+#endplatform
+		if stage.playerListPos == PLAYER_MIGHTY_A
+			temp0 = 43
+		end if
+		if stage.playerListPos == PLAYER_RAY_A
+			temp0 = 44
+		end if
+	else
+		if temp0 > MONITOR_1UP_SONIC
+			temp0 += 2
+		end if
+	end if
+	DrawSprite(temp0)
+end function
+
+
+private function Monitor_DebugSpawn
+	temp0 = debugMode[0].currentSelection
+	temp0 -= Monitor_startDebugID
+	if temp0 == MONITOR_1UP_SONIC
+#platform: USE_STANDALONE
+		temp0 += stage.playerListPos
+#endplatform
+#platform: USE_ORIGINS
+		// Since Amy's monitor ID isn't with the other characters, just force her icon to show up if we're playing as her
+		// (Not sure why they bothered since you can't spawn life monitors in Origins but whatever)
+		if stage.playerListPos != PLAYER_AMY
+			temp0 += stage.playerListPos
+		else
+			temp0 = MONITOR_1UP_AMY
+		end if
+#endplatform
+		if stage.playerListPos == PLAYER_MIGHTY_A
+			temp0 = MONITOR_1UP_MIGHTY
+		end if
+		if stage.playerListPos == PLAYER_RAY_A
+			temp0 = MONITOR_1UP_RAY
+		end if
+	else
+		if temp0 > MONITOR_1UP_SONIC
+			temp0 += 2
+		end if
+	end if
+
+	CreateTempObject(TypeName[Monitor], temp0, object.xpos, object.ypos)
+end function
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	if object.state == MONITOR_STATE_FALL
+		object.yvel += 0x3800
+		object.ypos += object.yvel
+		if object.yvel >= 0
+			GetBit(temp0, object.direction, 1)
+			if temp0 == true
+				ObjectTileCollision(CSIDE_FLOOR, 0, 14, PATH_A)
+			else
+				ObjectTileCollision(CSIDE_FLOOR, 0, 16, PATH_A)
+			end if
+			if checkResult == true
+				object.yvel = 0
+				object.state = MONITOR_STATE_FALLEN
+			end if
+		end if
+	end if
+
+	foreach (GROUP_PLAYERS, currentPlayer, ACTIVE_ENTITIES)
+		CheckGreater(player[currentPlayer].yvel, -1)
+		temp0 = checkResult
+		CheckEqual(player[currentPlayer].gravity, GRAVITY_GROUND)
+		temp0 |= checkResult
+		if temp0 == true
+			CheckEqual(player[currentPlayer].animation, ANI_JUMPING)
+			temp0 = checkResult
+			CheckEqual(player[currentPlayer].animation, ANI_GLIDING)
+			temp0 |= checkResult
+			CheckEqual(player[currentPlayer].animation, ANI_GLIDING_STOP)
+			temp0 |= checkResult
+#platform: USE_ORIGINS
+			CheckEqual(player[currentPlayer].animation, ANI_HAMMER_JUMP)
+			temp0 |= checkResult
+			CheckEqual(player[currentPlayer].animation, ANI_HAMMER_DASH)
+			temp0 |= checkResult
+#endplatform
+			if stage.playerlistPos == PLAYER_MIGHTY_A
+				CheckEqual(player[currentPlayer].animation, ANI_DRILL_DIVE)
+				temp0 |= checkResult
+			end if
+
+			if temp0 == true
+				if player[currentPlayer].isSidekick == false
+					if object.drawOrder != 2
+						BoxCollisionTest(C_TOUCH, object.entityPos, -16, -14, 16, 16, currentPlayer, player[currentPlayer].hitboxLeft, player[currentPlayer].hitboxTop, player[currentPlayer].hitboxRight, player[currentPlayer].hitboxBottom)
+						if checkResult == true
+							object.state = MONITOR_STATE_RISE
+							CreateTempObject(TypeName[MonitorExplosion], 0, object.xpos, object.ypos)
+							object[tempObjectPos].drawOrder = 4
+							player[currentPlayer].yvel += player[currentPlayer].gravityStrength
+							player[currentPlayer].yvel += player[currentPlayer].gravityStrength
+							FlipSign(player[currentPlayer].yvel)
+
+							// Create and setup the monitor shards
+							temp7 = 0
+							while temp7 < 6
+								CreateTempObject(TypeName[Monitor Shard], 0, object.xpos, object.ypos)
+								object[tempObjectPos].drawOrder = 5
+								
+								Rand(temp6, 32)
+								temp6 -= 16
+								temp6 <<= 13
+								object[tempObjectPos].xvel = temp6
+								Rand(temp6, 32)
+								temp6 -= 30
+								temp6 <<= 13
+								object[tempObjectPos].yvel = temp6
+								Rand(temp6, 10)
+								object[tempObjectPos].frame = temp6
+								
+								temp7++
+							loop
+
+							CheckEqual(Stage.PlayerListPos, PLAYER_MIGHTY_A)
+							temp0 = checkResult
+							CheckEqual(player[currentPlayer].animation, ANI_DRILL_DIVE)
+							temp0 &= checkResult
+							if temp0 == true
+								FlipSign(player[currentPlayer].yvel)
+							end if
+
+							object.type = TypeName[Broken Monitor]
+							object.rewardPlayer = currentPlayer
+							if object.priority != PRIORITY_XBOUNDS_DESTROY
+								object.priority = PRIORITY_ACTIVE
+							end if
+
+							// Setup the alpha for the icon fading
+							object.alpha = 0x100
+
+							object.contentsPos.y = object.ypos
+							object.timer = -0x30000
+
+							object.yvel = -0x30000
+							object.value10 = 1
+							if object.propertyValue == MONITOR_RANDOM
+								vs.randomValue *= 1103515245
+								vs.randomValue += 12345
+								vs.randomValue &= 0x7FFFFFFF
+								temp0 = vs.randomValue
+								temp0 >>= 16
+								temp0 %= 10
+
+								if options.vsMode == true
+									if player[currentPlayer].character == PLAYER_SONIC_A // only let Sonic have access to the elemental shields, they're useless to all other chars anyway
+										GetTableValue(object.propertyValue, temp0, Monitor_randTypesTable_S3)
+									else
+										GetTableValue(object.propertyValue, temp0, Monitor_randTypesTable_S2)
+									end if
+
+									if object.propertyValue == MONITOR_TELEPORT
+										// If we have a Teleport monitor but either of the characters aren't ready to be teleported at the moment, then
+										// just transform the monitor into a more generic reward instead
+									
+										if player[0].controlMode == CONTROLMODE_NONE
+											object.propertyValue = MONITOR_SHIELD_BLUE
+										end if
+
+										if player[1].controlMode == CONTROLMODE_NONE
+											object.propertyValue = MONITOR_SHIELD_BLUE
+										end if
+
+										if player[0].state == Player_State_Static
+											object.propertyValue = MONITOR_RINGS
+										end if
+
+										if player[1].state == Player_State_Static
+											object.propertyValue = MONITOR_RINGS
+										end if
+									end if
+								else
+									if options.shieldType == SHIELDTYPE_RAND_S3
+										GetTableValue(object.propertyValue, temp0, Monitor_randTypesTable_S3)
+									else
+										GetTableValue(object.propertyValue, temp0, Monitor_randTypesTable_S2)
+									end if
+
+									if object.propertyValue == MONITOR_TELEPORT
+										object.propertyValue = MONITOR_RINGS
+									end if
+								end if
+							end if
+
+							if options.vsMode == true
+								if vs.playerID == 0
+									if currentPlayer == 0
+										vs.items1P++
+									else
+										vs.items2P++
+									end if
+								else
+									if currentPlayer == 1
+										vs.items1P++
+									else
+										vs.items2P++
+									end if
+								end if
+							end if
+
+							PlaySfx(SfxName[Destroy], false)
+						end if
+					end if
+				else
+					// Simply act as a box for P2 since only P1 can break monitors
+					GetBit(temp0, object.direction, 1)
+					if temp0 == true
+						BoxCollisionTest(C_SOLID, object.entityPos, -15, -16, 15, 14, currentPlayer, C_BOX, C_BOX, C_BOX, C_BOX)
+					else
+						BoxCollisionTest(C_SOLID, object.entityPos, -15, -14, 15, 16, currentPlayer, C_BOX, C_BOX, C_BOX, C_BOX)
+					end if
+				end if
+			else
+				// Player isn't in a state to break the monitor, just act as a solid box
+				GetBit(temp0, object.direction, 1)
+				if temp0 == true
+					BoxCollisionTest(C_SOLID, object.entityPos, -15, -16, 15, 14, currentPlayer, C_BOX, C_BOX, C_BOX, C_BOX)
+				else
+					BoxCollisionTest(C_SOLID, object.entityPos, -15, -14, 15, 16, currentPlayer, C_BOX, C_BOX, C_BOX, C_BOX)
+				end if
+			end if
+		else
+			CheckEqual(stage.playerListPos, PLAYER_MIGHTY_A)
+			temp0  = CheckResult
+			CheckGreater(player[currentPlayer].JumpAbilityState, 1)
+			temp0 &= CheckResult
+			if temp0 == true
+				// Check if the player hit the monitor
+				BoxCollisionTest(C_TOUCH, object.entityPos, -15, -16, 15, 16, currentPlayer, -256, -256, 256, 256)
+				if CheckResult == true
+					temp0  = object.ypos
+					temp0 -= 0x800000
+					if temp0 < player[currentPlayer].ypos
+						if object.state != MONITOR_STATE_FALL
+							object.state = MONITOR_STATE_FALL
+							object.yvel = -0x20000
+						end if
+					end if
+				end if
+			end if
+
+			// Check if the player hit the monitor
+			BoxCollisionTest(C_SOLID, object.entityPos, -15, -16, 15, 16, currentPlayer, C_BOX, C_BOX, C_BOX, C_BOX)
+
+			// Did the player hit the monitor as a roof?
+			if checkResult == COL_BOTTOM
+				// See if this Monitor is upside-down
+				GetBit(temp0, object.direction, 1)
+				if temp0 == true
+					CheckEqual(player[currentPlayer].animation, ANI_JUMPING)
+					temp0 = checkResult
+					CheckEqual(player[currentPlayer].animation, ANI_GLIDING)
+					temp0 |= checkResult
+					CheckEqual(player[currentPlayer].animation, ANI_GLIDING_STOP)
+					temp0 |= checkResult
+					// This monitor is upside-down, see if it should be broken
+					if player[currentPlayer].isSidekick == false // Only P1 should be able to break monitors
+						// Start resetting this object
+						object.state = MONITOR_STATE_RISE
+
+						// Create and setup the smoke puff
+						CreateTempObject(TypeName[Smoke Puff], 0, object.xpos, object.ypos)
+						object[tempObjectPos].drawOrder = 4
+						player[currentPlayer].yvel += player[currentPlayer].gravityStrength
+						player[currentPlayer].yvel += player[currentPlayer].gravityStrength
+
+						// Player recoil
+						FlipSign(player[currentPlayer].yvel)
+
+						// Switch this item to the broken variant
+						object.type = TypeName[Broken Monitor]
+
+						if object.priority != PRIORITY_XBOUNDS_DESTROY
+							object.priority = PRIORITY_ACTIVE
+						end if
+
+						// Setup the alpha for the icon fading
+						object.alpha = 0x100
+
+						object.contentsPos.y = object.ypos
+						object.timer = -0x30000
+
+						PlaySfx(SfxName[Destroy], false)
+					end if
+				else
+					// This monitor is upright, so make it fall
+
+					object.state = MONITOR_STATE_FALL
+					object.yvel = -0x20000
+					player[currentPlayer].yvel = 0x20000
+				end if
+			end if
+		end if
+	next
+end event
+
+
+event ObjectDraw
+	DrawSpriteFX(0, FX_FLIP, object.xpos, object.ypos)
+	if object.propertyValue < 18
+		DrawSpriteFX(object.propertyValue, FX_FLIP, object.xpos, object.ypos)
+	else
+		if object.propertyValue == 18
+			object.frame = 43
+		end if
+		if object.propertyValue == 19
+			object.frame = 44
+		end if
+		DrawSpriteFX(object.frame, FX_FLIP, object.xpos, object.ypos)
+	end if
+
+	DrawSpriteFX(object.lineFrame, FX_INK, object.xpos, object.ypos)
+	object.inkEffect = INK_ALPHA
+	object.alpha = 0x10
+	DrawSpriteFX(object.staticFrame, FX_FLIP, object.xpos, object.ypos)
+	object.timer++
+	object.lineTimer++
+	object.lineFrame++
+	if object.lineFrame < 18
+		object.lineFrame = 18
+	end if
+	if object.lineFrame > 19
+		object.lineFrame = 18
+	end if
+	if object.timer < 2048
+		if object.staticFrame < 20
+			object.staticFrame = 20
+		end if
+		object.animationTimer++
+		object.staticFrame++
+		if object.staticFrame > 42
+			object.timer = 0
+			object.staticFrame = 20
+		end if
+	end if
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("Global/Items.gif")
+	SpriteFrame(-16, -16, 32, 32, 18, 1) // 0 - Base monitor sprite
+
+	SpriteFrame(-8, -9, 16, 14, 18, 66) // 1 - MONITOR_RINGS
+	SpriteFrame(-8, -9, 16, 14, 35, 66) // 2 - MONITOR_SHIELD_BLUE
+	SpriteFrame(-8, -9, 16, 14, 18, 81) // 3 - MONITOR_INVINCIBILITY
+	SpriteFrame(-8, -9, 16, 14, 35, 81) // 4 - MONITOR_SPEEDSHOES
+	
+	// Amy's monitor icon is at the end of the list
+#platform: USE_ORIGINS
+	if game.coinMode == false
+		if stage.playerListPos == PLAYER_AMY
+			SpriteFrame(-8, -9, 16, 14, 18, 201) // 5 - MONITOR_1UP_AMY
+		else
+			SpriteFrame(-8, -9, 16, 14, 18, 96) // 5 - MONITOR_1UP_SONIC
+		end if
+#endplatform
+		SpriteFrame(-8, -9, 16, 14, 18, 96) // 5 - MONITOR_1UP_SONIC
+		SpriteFrame(-8, -9, 16, 14, 35, 96) // 6 - MONITOR_1UP_TAILS
+		SpriteFrame(-8, -9, 16, 14, 18, 111) // 7 - MONITOR_1UP_KNUX
+#platform: USE_ORIGINS
+	else
+		SpriteFrame(-8, -9, 16, 14, 35, 186) // 5 - MONITOR_1UP_SONIC (Coin)
+		SpriteFrame(-8, -9, 16, 14, 35, 186) // 6 - MONITOR_1UP_TAILS (Coin but again)
+		SpriteFrame(-8, -9, 16, 14, 35, 186) // 7 - MONITOR_1UP_KNUX  (Coin but yet again)
+	end if
+#endplatform
+	
+	SpriteFrame(-8, -9, 16, 14, 35, 111) // 8 - MONITOR_SUPER
+	SpriteFrame(-8, -9, 16, 14, 18, 141) // 9 - MONITOR_SHIELD_BUBBLE
+	SpriteFrame(-8, -9, 16, 14, 35, 126) // 10 - MONITOR_SHIELD_FIRE
+	SpriteFrame(-8, -9, 16, 14, 18, 126) // 11 - MONITOR_SHIELD_LIGHTNING
+	SpriteFrame(-8, -9, 16, 14, 35, 141) // 12 - MONITOR_EGGMAN
+	SpriteFrame(-8, -9, 16, 14, 18, 156) // 13 - MONITOR_TELEPORT
+	SpriteFrame(-8, -9, 16, 14, 35, 156) // 14 - MONITOR_RANDOM
+	SpriteFrame(-8, -9, 16, 14, 18, 171) // 15 - MONITOR_DEBUG_SHIELD
+	SpriteFrame(-8, -9, 16, 14, 35, 171) // 16 - MONITOR_DEBUG_EMERALDS
+	SpriteFrame(-10, -10, 20, 16, 289, 485) // 17 - Scanlines 1
+	SpriteFrame(-10, -10, 20, 16, 310, 485) // 18 - Scanlines 2
+
+	// Static Frames
+	SpriteFrame(-8, -9, 0, 0, 68, 1) // 19
+	SpriteFrame(-8, -9, 0, 0, 68, 1) // 20
+	SpriteFrame(-10, -10, 20, 16, 262, 351) // 21
+	SpriteFrame(-10, -10, 20, 16, 283, 351) // 22
+	SpriteFrame(-10, -10, 20, 16, 304, 351) // 23
+	SpriteFrame(-10, -10, 20, 16, 325, 351) // 24
+	SpriteFrame(-8, -9, 0, 0, 68, 1) // 25
+	SpriteFrame(-10, -10, 20, 16, 262, 368) // 26
+	SpriteFrame(-10, -10, 20, 16, 283, 351) // 27
+	SpriteFrame(-10, -10, 20, 16, 304, 351) // 28
+	SpriteFrame(-10, -10, 20, 16, 325, 351) // 29
+	SpriteFrame(-10, -10, 20, 16, 283, 368) // 30
+	SpriteFrame(-10, -10, 20, 16, 304, 368) // 31
+	SpriteFrame(-10, -10, 20, 16, 325, 368) // 32
+	SpriteFrame(-10, -10, 20, 16, 305, 385) // 33
+	SpriteFrame(-10, -10, 20, 16, 326, 385) // 34
+	SpriteFrame(-10, -10, 20, 16, 365, 443) // 35
+	SpriteFrame(-10, -10, 20, 16, 365, 460) // 36
+	SpriteFrame(-10, -10, 20, 16, 365, 477) // 37
+	SpriteFrame(-8, -9, 0, 0, 68, 1) // 29
+	SpriteFrame(-10, -10, 20, 16, 262, 351) // 39
+	SpriteFrame(-10, -10, 20, 16, 283, 351) // 40
+	SpriteFrame(-8, -9, 0, 0, 68, 1) // 41
+	SpriteFrame(-8, -9, 0, 0, 68, 1) // 42
+
+	SpriteFrame(-8, -9, 16, 14, 18, 216) // 43 - MONITOR_1UP_MIGHTY
+	SpriteFrame(-8, -9, 16, 14, 35, 216) // 44 - MONITOR_1UP_RAY
+	
+	// (The Mania monitor in the Origins version's spritesheet is unused btw)
+	
+	Monitor_startDebugID = DebugMode_ObjCount
+	Monitor_startDebugID--
+	temp0 = MONITOR_BLANK
+	while temp0 < MONITOR_COUNT
+		temp2 = true
+		
+		// Amy, Mighty, and Ray monitors aren't added here, instead the debug mode functions force it in when playing as them
+		if temp0 >= MONITOR_1UP_SONIC
+			if temp0 <= MONITOR_1UP_KNUX
+				temp1 = temp0
+				temp1 -= MONITOR_1UP_SONIC
+				if stage.playerListPos != temp1
+					temp2 = false
+				end if
+			end if
+		end if
+
+		if temp2 == true
+			SetTableValue(TypeName[Monitor], DebugMode_ObjCount, DebugMode_TypesTable)
+			SetTableValue(Monitor_DebugDraw, DebugMode_ObjCount, DebugMode_DrawTable)
+			SetTableValue(Monitor_DebugSpawn, DebugMode_ObjCount, DebugMode_SpawnTable)
+			DebugMode_ObjCount++
+		end if
+		temp0++
+	loop
+	
+	foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+		object[arrayPos0].altContents = object[arrayPos0].propertyValue
+		object[arrayPos0].altContents >>= 5
+		object[arrayPos0].propertyValue &= 31
+	next
+
+	// Turn all 1UP monitors into the icons of the appropriate character
+	if stage.playerListPos == PLAYER_TAILS_A
+		foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+			if object[arrayPos0].propertyValue == MONITOR_1UP_SONIC
+				object[arrayPos0].propertyValue = MONITOR_1UP_TAILS
+			end if
+		next
+	end if
+	
+	if stage.playerListPos == PLAYER_KNUCKLES_A
+		foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+			if object[arrayPos0].propertyValue == MONITOR_1UP_SONIC
+				object[arrayPos0].propertyValue = MONITOR_1UP_KNUX
+			end if
+		next
+	end if
+	
+#platform: USE_ORIGINS
+	if stage.playerListPos == PLAYER_AMY
+		foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+			if object[arrayPos0].propertyValue == MONITOR_1UP_SONIC
+				object[arrayPos0].propertyValue = MONITOR_1UP_AMY
+			end if
+		next
+	end if
+#endplatform
+
+	if stage.playerListPos == PLAYER_MIGHTY_A
+		foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+			if object[arrayPos0].propertyValue == MONITOR_1UP_SONIC
+				object[arrayPos0].propertyValue = MONITOR_1UP_MIGHTY
+				object[arrayPos0].frame = 43
+			end if
+		next
+	end if
+	
+	if stage.playerListPos == PLAYER_RAY_A
+		foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+			if object[arrayPos0].propertyValue == MONITOR_1UP_SONIC
+				object[arrayPos0].propertyValue = MONITOR_1UP_RAY
+				object[arrayPos0].frame = 44
+			end if
+		next
+	end if
+	
+	// Only 1 life in Time Attack, remove all 1UP monitors
+	if options.gameMode == MODE_TIMEATTACK
+		foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+			if object[arrayPos0].propertyValue == MONITOR_1UP_SONIC
+				object[arrayPos0].type = TypeName[Blank Object]
+			end if
+		next
+	end if
+	
+	if options.vsMode == true
+		// Set up the monitors for VS mode
+		switch vs.itemMode
+		default
+		case 0
+			break
+			
+		case 1
+			foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+				object[arrayPos0].propertyValue = MONITOR_RANDOM
+			next
+			break
+			
+		case 2
+			foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+				object[arrayPos0].propertyValue = MONITOR_TELEPORT
+			next
+			break
+			
+		end switch
+	else
+		// Set up the shield monitors
+		if options.shieldType > SHIELDTYPE_S3
+			foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+				object[arrayPos0].propertyValue = MONITOR_RANDOM
+			next
+		end if
+		if options.shieldType < SHIELDTYPE_S3 // Are S3 shields disabled?
+			foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+				if object[arrayPos0].propertyValue >= MONITOR_SHIELD_BUBBLE
+					if object[arrayPos0].propertyValue <= MONITOR_SHIELD_LIGHTNING
+						// Turn all elemental shield monitors into standard shields
+						object[arrayPos0].propertyValue = MONITOR_SHIELD_BLUE
+					end if
+				end if
+				if object[arrayPos0].propertyValue == MONITOR_HYPER_RING
+					// Turn all hyper ring monitors into standard shields
+					object[arrayPos0].propertyValue = MONITOR_SHIELD_BLUE
+				end if
+			next
+		end if
+	end if
+
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKEdit
+	if editor.returnVariable == true
+		switch editor.variableID
+		case EDIT_VAR_PROPVAL // property value
+			checkResult = object.propertyValue
+			break
+			
+		case 0 // contents
+			checkResult = object.propertyValue
+			checkResult &= 0xF
+			break
+			
+		case 1 // altContents
+			checkResult = object.propertyValue
+			checkResult >>= 4
+			checkResult &= 0xF
+			break
+			
+		end switch
+	else
+		switch editor.variableID
+		case EDIT_VAR_PROPVAL // property value
+			object.propertyValue = editor.variableValue
+			break
+			
+		case 0 // contents
+			temp0 = editor.variableValue
+			temp0 &= 0xF
+			object.propertyValue &= 0xF0
+			object.propertyValue |= temp0
+			break
+			
+		case 1 // altContents
+			temp0 = editor.variableValue
+			temp0 &= 0xF
+			temp0 <<= 4
+			object.propertyValue &= 0xF
+			object.propertyValue |= temp0
+			break
+		end switch
+	end if
+end event
+
+
+event RSDKDraw
+	object.frame = object.propertyValue
+	object.frame &= 0xF
+
+	DrawSprite(0)
+	DrawSprite(object.frame)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("Global/Items.gif")
+	SpriteFrame(-16, -16, 32, 32, 18, 1) // 0 - Base monitor sprite
+	SpriteFrame(-8, -9, 16, 14, 18, 66) // 1 - MONITOR_RINGS
+	SpriteFrame(-8, -9, 16, 14, 35, 66) // 2 - MONITOR_SHIELD_BLUE
+	SpriteFrame(-8, -9, 16, 14, 18, 81) // 3 - MONITOR_INVINCIBILITY
+	SpriteFrame(-8, -9, 16, 14, 35, 81) // 4 - MONITOR_SPEEDSHOES
+	SpriteFrame(-8, -9, 16, 14, 18, 96) // 5 - MONITOR_1UP_SONIC
+	SpriteFrame(-8, -9, 16, 14, 35, 96) // 6 - MONITOR_1UP_TAILS
+	SpriteFrame(-8, -9, 16, 14, 18, 111) // 7 - MONITOR_1UP_KNUX
+	SpriteFrame(-8, -9, 16, 14, 35, 111) // 8 - MONITOR_SUPER
+	SpriteFrame(-8, -9, 16, 14, 18, 141) // 9 - MONITOR_SHIELD_BUBBLE
+	SpriteFrame(-8, -9, 16, 14, 35, 126) // 10 - MONITOR_SHIELD_FIRE
+	SpriteFrame(-8, -9, 16, 14, 18, 126) // 11 - MONITOR_SHIELD_LIGHTNING
+	SpriteFrame(-8, -9, 16, 14, 35, 141) // 12 - MONITOR_EGGMAN
+	SpriteFrame(-8, -9, 16, 14, 18, 156) // 13 - MONITOR_TELEPORT
+	SpriteFrame(-8, -9, 16, 14, 35, 156) // 14 - MONITOR_RANDOM
+	SpriteFrame(-8, -9, 16, 14, 18, 171) // 15 - MONITOR_DEBUG_SHIELD
+	SpriteFrame(-8, -9, 16, 14, 35, 171) // 16 - MONITOR_DEBUG_EMERALDS
+	SpriteFrame(-8, -9, 16, 14, 18, 201) // 17 - MONITOR_1UP_AMY
+
+	AddEditorVariable("contents")
+	SetActiveVariable("contents")
+	AddEnumVariable("None", MONITOR_BLANK)
+	AddEnumVariable("10 Rings", MONITOR_RINGS)
+	AddEnumVariable("Blue Shield", MONITOR_SHIELD_BLUE)
+	AddEnumVariable("Invincibility", MONITOR_INVINCIBILITY)
+	AddEnumVariable("Speed Shoes", MONITOR_SPEEDSHOES)
+	AddEnumVariable("1UP (Sonic)", MONITOR_1UP_SONIC)
+	AddEnumVariable("1UP (Tails)", MONITOR_1UP_TAILS)
+	AddEnumVariable("1UP (Knux)", MONITOR_1UP_KNUX)
+	AddEnumVariable("Super", MONITOR_SUPER)
+	AddEnumVariable("Bubble Shield", MONITOR_SHIELD_BUBBLE)
+	AddEnumVariable("Fire Shield", MONITOR_SHIELD_FIRE)
+	AddEnumVariable("Lightning Shield", MONITOR_SHIELD_LIGHTNING)
+	AddEnumVariable("Eggman", MONITOR_EGGMAN)
+	AddEnumVariable("Teleport", MONITOR_TELEPORT)
+	AddEnumVariable("Random", MONITOR_RANDOM)
+	AddEnumVariable("Shields Toggle", MONITOR_DEBUG_SHIELD)
+
+	AddEditorVariable("altContents")
+	SetActiveVariable("altContents")
+	AddEnumVariable("None", MONITOR_BLANK)
+	AddEnumVariable("10 Rings", MONITOR_RINGS)
+	AddEnumVariable("Blue Shield", MONITOR_SHIELD_BLUE)
+	AddEnumVariable("Invincibility", MONITOR_INVINCIBILITY)
+	AddEnumVariable("Speed Shoes", MONITOR_SPEEDSHOES)
+	AddEnumVariable("1UP (Sonic)", MONITOR_1UP_SONIC)
+	AddEnumVariable("1UP (Tails)", MONITOR_1UP_TAILS)
+	AddEnumVariable("1UP (Knux)", MONITOR_1UP_KNUX)
+	AddEnumVariable("Super", MONITOR_SUPER)
+	AddEnumVariable("Bubble Shield", MONITOR_SHIELD_BUBBLE)
+	AddEnumVariable("Fire Shield", MONITOR_SHIELD_FIRE)
+	AddEnumVariable("Lightning Shield", MONITOR_SHIELD_LIGHTNING)
+	AddEnumVariable("Eggman", MONITOR_EGGMAN)
+	AddEnumVariable("Teleport", MONITOR_TELEPORT)
+	AddEnumVariable("Random", MONITOR_RANDOM)
+	AddEnumVariable("Shields Toggle", MONITOR_DEBUG_SHIELD)
+end event

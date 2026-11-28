@@ -1,0 +1,195 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Chain Scoop
+// Script Author: DNX/Lave Siime
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+// Priority
+private alias 0 : PRIORITY_ACTIVE
+
+private alias object.value0 : object.endPos.y
+private alias object.value1 : object.drawPos.y
+private alias object.value2 : object.scrollPos
+
+
+// ========================
+// Function Declarations
+// ========================
+
+
+// ========================
+// Function Definitions
+// ========================
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.scrollPos += 0x7500
+	object.scrollPos &= 0x3FFFFF
+end event
+
+
+event ObjectDraw
+	object.drawPos.y = object.ypos
+	switch object.propertyValue
+	case 0
+ 		object.drawPos.y -= object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x1200000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(0, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 1
+ 		object.drawPos.y += object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x1200000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(1, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 2
+ 		object.drawPos.y -= object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x2400000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(0, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 3
+ 		object.drawPos.y += object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x2400000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(1, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 4
+ 		object.drawPos.y -= object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x3600000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(0, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 5
+ 		object.drawPos.y += object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x3600000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(1, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	end switch
+	object.drawOrder = 2
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("MCZ/Objects.gif")
+	SpriteFrame(-44, -16, 48, 64, 0, 192)
+	SpriteFrame(-5, -16, 48, 64, 49, 192)
+	foreach (TypeName[Chain Scoop], arrayPos0, ALL_ENTITIES)
+		object[arrayPos0].priority = PRIORITY_ACTIVE
+	next
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	object.drawPos.y = object.ypos
+	switch object.propertyValue
+	case 0
+ 		object.drawPos.y -= object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x1200000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(0, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 1
+ 		object.drawPos.y += object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x1200000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(1, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 2
+ 		object.drawPos.y -= object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x2400000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(0, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 3
+ 		object.drawPos.y += object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x2400000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(1, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 4
+ 		object.drawPos.y -= object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x3600000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(0, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	case 5
+ 		object.drawPos.y += object.scrollPos
+		object.endPos.y = object.ypos
+		object.endPos.y += 0x3600000
+		while object.drawPos.y < object.endPos.y
+			DrawSpriteXY(1, object.xpos, object.drawPos.y)
+			object.drawPos.y += 0x400000
+		loop
+		break
+
+	end switch
+	object.priority = PRIORITY_ACTIVE
+	object.drawOrder = 2
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("MCZ/Objects.gif")
+	SpriteFrame(-44, -16, 48, 64, 0, 192)
+	SpriteFrame(-5, -16, 48, 64, 49, 192)
+end event

@@ -1,0 +1,80 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Hull Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+// States
+private alias 0 : HULL_CLOSED
+private alias 1 : HULL_OPEN
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	if object.state == HULL_OPEN
+		object.alpha -= 8
+		if object.alpha <= 0
+			object.type = TypeName[Blank Object]
+		end if
+	end if
+end event
+
+
+event ObjectDraw
+	if object.state == HULL_CLOSED
+		DrawSprite(0)
+		DrawSprite(1)
+		DrawSprite(2)
+		DrawSprite(3)
+	else
+		DrawSpriteFX(0, FX_INK, object.xpos, object.ypos)
+		DrawSpriteFX(1, FX_INK, object.xpos, object.ypos)
+		DrawSpriteFX(2, FX_INK, object.xpos, object.ypos)
+		DrawSpriteFX(3, FX_INK, object.xpos, object.ypos)
+	end if
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("SCZ/Objects2.gif")
+	SpriteFrame(-256, -96, 256, 96, 0, 0)
+	SpriteFrame(0, -96, 256, 96, 0, 0)
+	SpriteFrame(-256, 0, 256, 96, 256, 0)
+	SpriteFrame(0, 0, 256, 96, 256, 0)
+
+	foreach (TypeName[Hull], arrayPos0, ALL_ENTITIES)
+		object[arrayPos0].drawOrder = 5
+		object[arrayPos0].priority 	= PRIORITY_ACTIVE
+	next
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+	DrawSprite(1)
+	DrawSprite(2)
+	DrawSprite(3)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("SCZ/Objects2.gif")
+	SpriteFrame(-256, -96, 256, 96, 0, 0)
+	SpriteFrame(0, -96, 256, 96, 256, 0)
+	SpriteFrame(-256, 0, 256, 96, 0, 96)
+	SpriteFrame(0, 0, 256, 96, 256, 96)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

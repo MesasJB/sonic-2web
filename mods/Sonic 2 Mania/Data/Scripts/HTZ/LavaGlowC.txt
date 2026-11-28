@@ -1,0 +1,97 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Lava Glow H Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+
+// ========================
+// Function Declarations
+// ========================
+
+
+// ========================
+// Static Values
+// ========================
+
+
+// ========================
+// Function Definitions
+// ========================
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectDraw
+	DrawSpriteFX(object.propertyValue, FX_INK, object.xpos, object.ypos)
+	if object.propertyValue > 3
+		object.propertyValue = 3
+	end if
+	object.inkeffect = INK_ADD
+	object.alpha = 0x80
+	object.drawOrder = 5
+end event
+
+
+event ObjectStartup
+	CheckCurrentStageFolder("HTZ")
+	if checkResult == true
+		LoadSpriteSheet("HTZ/Objects.gif")
+		SpriteFrame(-8, -8, 16, 16, 1, 72)
+		SpriteFrame(-8, -8, 16, 16, 33, 72)
+		SpriteFrame(-8, -8, 16, 16, 1, 104)
+		SpriteFrame(-8, -8, 16, 16, 33, 104)
+
+		SpriteFrame(-8, -8, 16, 16, 91, 91)
+		SpriteFrame(-8, -8, 16, 16, 108, 91)
+		SpriteFrame(-8, -8, 16, 16, 125, 91)
+		SpriteFrame(-8, -8, 16, 16, 142, 91)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-8, -8, 16, 16, 137, 313)
+	end if
+	foreach (TypeName[Lava Glow C], arrayPos0, ALL_ENTITIES)
+		object[arrayPos0].priority = PRIORITY_ACTIVE
+	next
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSpriteFX(object.propertyValue, FX_INK, object.xpos, object.ypos)
+	if object.propertyValue > 7
+		object.propertyValue = 7
+	end if
+	object.inkeffect = INK_ADD
+	object.alpha = 0x80
+end event
+
+
+event RSDKLoad
+	CheckCurrentStageFolder("HTZ")
+	if checkResult == true
+		LoadSpriteSheet("HTZ/Objects.gif")
+		SpriteFrame(-8, -8, 16, 16, 1, 72)
+		SpriteFrame(-8, -8, 16, 16, 33, 72)
+		SpriteFrame(-8, -8, 16, 16, 1, 104)
+		SpriteFrame(-8, -8, 16, 16, 33, 104)
+
+		SpriteFrame(-8, -8, 16, 16, 91, 91)
+		SpriteFrame(-8, -8, 16, 16, 108, 91)
+		SpriteFrame(-8, -8, 16, 16, 125, 91)
+		SpriteFrame(-8, -8, 16, 16, 142, 91)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-8, -8, 16, 16, 137, 313)
+	end if
+end event

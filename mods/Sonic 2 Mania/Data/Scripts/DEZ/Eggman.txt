@@ -1,0 +1,321 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Eggman Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// Using DEZEggman as a prefix here because there's like 12 "Eggman" objects in the game so its less confusing this way
+// (and this object is called "DEZ Eggman" in MBZ)
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0 : object.sweat.x
+private alias object.value1 : object.sweat.y
+private alias object.value2 : object.sweat.yvel
+private alias object.value3 : object.sweat.visible
+private alias object.value4 : object.sweat.timer
+
+private alias 0 : DEZEGGMAN_AWAITPLAYER
+private alias 1 : DEZEGGMAN_GRIMACING
+private alias 2 : DEZEGGMAN_RUNNING
+private alias 3 : DEZEGGMAN_DERJUMP
+
+// Reserved object slots
+private alias 0  : SLOT_PLAYER1
+
+// One Way Door aliases
+private alias object.state : oneWayDoor.isOpen
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	switch object.state
+	case DEZEGGMAN_AWAITPLAYER
+		oneWayDoor[-1].isOpen = false
+		object.direction = FACING_LEFT
+		// Check to see if Sonic (or whoever P1 is) is approaching
+		BoxCollisionTest(C_TOUCH, object.entityPos, -92, -92, 0, 92, 0, 1, 1, 1, 1)
+		if checkResult == true
+
+			object.state = DEZEGGMAN_GRIMACING
+		end if
+		break
+
+	case DEZEGGMAN_GRIMACING
+		oneWayDoor[-1].isOpen = false
+		object.direction = FACING_LEFT
+		if object.frame < 1
+			object.frame = 1
+		end if
+		object.animationTimer++
+		object.frame++
+		if object.frame > 19
+			object.frame = 14
+		end if
+		if object.animationTimer >= 24
+			object.state = DEZEGGMAN_RUNNING
+		end if
+		break
+
+	case DEZEGGMAN_RUNNING
+		if object[SLOT_PLAYER1].xpos < object[+1].xpos
+			oneWayDoor[+1].isOpen = true
+		end if
+		object.direction = FACING_RIGHT
+		// Constant speed of at least 2 pixels a frame
+		object.xpos += 0x20000
+
+		// Make sure to always stay a few steps ahead of that pesky hedgehog
+		temp0 = object.xpos
+		temp0 -= 0x500000
+		if object[SLOT_PLAYER1].xpos > temp0
+			object.xpos = object[SLOT_PLAYER1].xpos
+			object.xpos += 0x500000
+		end if
+
+		// Animate the skidaddling
+		if object.frame < 20
+			object.frame = 20
+		end if
+		object.animationTimer++
+		object.frame++
+		if object.frame > 49
+			object.frame = 20
+		end if
+		object.sweat.timer++
+		switch object.sweat.timer
+		case 1
+			object.sweat.x = object.xpos
+			object.sweat.x -= 0x70000
+			object.sweat.y = object.ypos
+			object.sweat.y -= 0x180000
+			object.sweat.yvel 		= 0
+			object.sweat.visible 	= true
+			break
+
+		case 2
+		case 3
+		case 4
+		case 5
+		case 6
+		case 7
+		case 8
+			object.sweat.x -= 0x10000
+			object.sweat.yvel += 0x1C00
+			object.sweat.y += object.sweat.yvel
+			break
+
+		case 9
+			object.sweat.visible = false
+			break
+
+		case 32
+			object.sweat.timer = 0
+			break
+			
+		end switch
+
+		// Check if arrived at the Death Egg Robot yet
+		// (Object [+9] is DER)
+		temp0 = object[+9].xpos
+		temp0 -= object.xpos
+		if temp0 <= 0x2C0000
+			// Hop in to the Death Egg Robot
+			object.xpos = object[+9].xpos
+			object.xpos -= 0x2C0000
+			object.yvel = -0x20000
+			object.sweat.visible = false
+			object.state = DEZEGGMAN_DERJUMP
+		end if
+		break
+
+	case DEZEGGMAN_DERJUMP
+		if object.frame < 50
+			object.frame = 50
+		end if
+		object.animationTimer++
+		object.frame++
+		if object.frame > 86
+			object.frame = 86
+		end if
+		object.xpos += 0xA000
+		object.ypos += object.yvel
+		object.yvel += 0x1000
+		if object.ypos >= object[+9].ypos
+			// Robotnik's no longer visible at all, so start up the Death Egg Robot and make this object dissappear
+			PlaySfx(SfxName[Machine Move], false)
+			object[+9].state = 2
+			object.type = TypeName[Blank Object]
+		end if
+		break
+
+	end switch
+end event
+
+
+event ObjectDraw
+	if object.sweat.visible == true
+		DrawSpriteXY(92, object.sweat.x, object.sweat.y)
+	end if
+
+	DrawSpriteFX(object.frame, FX_FLIP, object.xpos, object.ypos)
+end event
+
+
+event ObjectStartup
+	CheckCurrentStageFolder("DEZ")
+	if checkResult == true
+		if stage.playerListPos != PLAYER_KNUCKLES_A
+			LoadSpriteSheet("DEZ/DEZEggman.gif")
+		else
+			LoadSpriteSheet("DEZ/DEZEggRobo.gif")
+		end if
+
+		// Idle
+		SpriteFrame(-17, -23, 38, 51, 1, 1) // Frame 0
+
+		// Hurt
+		SpriteFrame(-21, -26, 42, 53, 246, 1) // Frame 1
+		SpriteFrame(-21, -26, 42, 53, 246, 1) // Frame 2
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 3
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 4
+		SpriteFrame(-17, -26, 38, 53, 328, 1) // Frame 5
+		SpriteFrame(-17, -26, 38, 53, 328, 1) // Frame 6
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 7
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 8
+		SpriteFrame(-17, -25, 38, 52, 367, 1) // Frame 9
+		SpriteFrame(-17, -25, 38, 52, 367, 1) // Frame 10
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 11
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 12
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 13
+		SpriteFrame(-17, -25, 38, 52, 406, 1) // Frame 14
+		SpriteFrame(-17, -25, 38, 52, 406, 1) // Frame 15
+		SpriteFrame(-17, -25, 38, 52, 406, 1) // Frame 16
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 17
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 18
+		SpriteFrame(-17, -25, 38, 52, 289, 1) // Frame 19
+
+		// Running
+		SpriteFrame(-31, -26, 58, 53, 1, 164) // Frame 20
+		SpriteFrame(-31, -26, 58, 53, 1, 164) // Frame 21
+		SpriteFrame(-31, -26, 58, 53, 1, 164) // Frame 22
+		SpriteFrame(-31, -26, 58, 53, 60, 164) // Frame 23
+		SpriteFrame(-31, -26, 58, 53, 60, 164) // Frame 24
+		SpriteFrame(-31, -26, 58, 53, 60, 164) // Frame 25
+		SpriteFrame(-31, -26, 58, 53, 119, 164) // Frame 26
+		SpriteFrame(-31, -26, 58, 53, 119, 164) // Frame 27
+		SpriteFrame(-31, -26, 58, 53, 119, 164) // Frame 28
+		SpriteFrame(-31, -26, 58, 53, 178, 164) // Frame 29
+		SpriteFrame(-31, -26, 58, 53, 178, 164) // Frame 30
+		SpriteFrame(-31, -26, 58, 53, 178, 164) // Frame 31
+		SpriteFrame(-31, -26, 58, 53, 237, 164) // Frame 32
+		SpriteFrame(-31, -26, 58, 53, 237, 164) // Frame 33
+		SpriteFrame(-31, -26, 58, 53, 237, 164) // Frame 34
+		SpriteFrame(-31, -26, 58, 53, 296, 164) // Frame 35
+		SpriteFrame(-31, -26, 58, 53, 296, 164) // Frame 36
+		SpriteFrame(-31, -26, 58, 53, 296, 164) // Frame 37
+		SpriteFrame(-31, -26, 58, 53, 354, 163) // Frame 38
+		SpriteFrame(-31, -26, 58, 53, 354, 163) // Frame 39
+		SpriteFrame(-31, -26, 58, 53, 354, 163) // Frame 40
+		SpriteFrame(-31, -26, 58, 53, 412, 164) // Frame 41
+		SpriteFrame(-31, -26, 58, 53, 412, 164) // Frame 42
+		SpriteFrame(-31, -26, 58, 53, 412, 164) // Frame 43
+		SpriteFrame(-31, -26, 58, 53, 348, 109) // Frame 44
+		SpriteFrame(-31, -26, 58, 53, 348, 109) // Frame 45
+		SpriteFrame(-31, -26, 58, 53, 348, 109) // Frame 46
+		SpriteFrame(-31, -26, 58, 53, 407, 109) // Frame 47
+		SpriteFrame(-31, -26, 58, 53, 407, 109) // Frame 48
+		SpriteFrame(-31, -26, 58, 53, 407, 109) // Frame 49
+
+		// Jumping
+		SpriteFrame(-17, -24, 38, 51, 1, 1) // Frame 50
+		SpriteFrame(-20, -23, 37, 50, 471, 119) // Frame 52
+		SpriteFrame(-21, -20, 38, 47, 471, 170) // Frame 54
+		SpriteFrame(-22, -18, 39, 45, 1, 106) // Frame 57
+		SpriteFrame(-23, -17, 40, 44, 41, 106) // Frame 59
+		SpriteFrame(-20, -25, 40, 57, 82, 106) // Frame 60
+		SpriteFrame(-20, -25, 40, 57, 82, 106) // Frame 61
+		SpriteFrame(-18, -22, 38, 48, 123, 106) // Frame 62
+		SpriteFrame(-18, -22, 38, 48, 123, 106) // Frame 63	
+		SpriteFrame(-19, -21, 39, 46, 162, 106) // Frame 64
+		SpriteFrame(-19, -21, 39, 46, 162, 106) // Frame 65
+		SpriteFrame(-19, -21, 39, 46, 162, 106) // Frame 66
+		SpriteFrame(-19, -21, 39, 46, 162, 106) // Frame 67
+		SpriteFrame(-19, -21, 39, 46, 162, 106) // Frame 68
+		SpriteFrame(-19, -21, 39, 46, 162, 106) // Frame 69
+		SpriteFrame(-19, -21, 39, 46, 162, 106) // Frame 70
+		SpriteFrame(-19, -21, 39, 46, 162, 106) // Frame 71
+		SpriteFrame(-19, -26, 40, 50, 202, 106) // Frame 72
+		SpriteFrame(-19, -26, 40, 50, 202, 106) // Frame 73
+		SpriteFrame(-19, -26, 40, 50, 202, 106) // Frame 74
+		SpriteFrame(-19, -26, 40, 50, 202, 106) // Frame 75
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 76
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 77
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 78
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 79
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 80
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 81
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 82
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 83
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 84
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 85
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 86
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 87
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 88
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 89
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 90
+		SpriteFrame(-19, -26, 36, 53, 246, 55) // Frame 91
+
+		SpriteFrame(-5, -2, 12, 5, 230, 158) // Frame 92
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+
+		// 0 - Idle Frame
+		SpriteFrame(-16, -25, 32, 51, 513, 58)
+
+		// 1 - Panic Frame
+		SpriteFrame(-16, -26, 32, 52, 546, 58)
+
+		// 2-4 - Running Frames
+		SpriteFrame(-30, -27, 58, 43, 579, 58)
+		SpriteFrame(-30, -27, 46, 55, 638, 58)
+		SpriteFrame(-30, -27, 51, 52, 685, 58)
+
+		// 5 - Sweat Frame
+		SpriteFrame(-5, -2, 12, 5, 768, 52)
+
+		// 6-7 - Laughing Frames
+		// (I don't think these are ever actually used?)
+		SpriteFrame(-16, -26, 32, 52, 737, 58)
+		SpriteFrame(-16, -25, 32, 51, 770, 58)
+	end if
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	CheckCurrentStageFolder("DEZ")
+	if checkResult == true
+		LoadSpriteSheet("DEZ/Objects.gif")
+		SpriteFrame(-16, -25, 32, 51, 1, 58)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-16, -25, 32, 51, 513, 58)
+	end if
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

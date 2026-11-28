@@ -1,0 +1,105 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Countdown Bubble Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0 : object.timer
+private alias object.value1 : object.drawPos.x
+private alias object.value2 : object.drawPos.y
+
+private alias 0 : COUNTDOWNBUBBLE_SETUP
+private alias 1 : COUNTDOWNBUBBLE_FRAME1
+private alias 2 : COUNTDOWNBUBBLE_FRAME2
+private alias 3 : COUNTDOWNBUBBLE_FRAME3
+private alias 4 : COUNTDOWNBUBBLE_FRAME4
+private alias 5 : COUNTDOWNBUBBLE_FRAME5
+private alias 6 : COUNTDOWNBUBBLE_FRAME6
+private alias 7 : COUNTDOWNBUBBLE_FRAME7
+private alias 8 : COUNTDOWNBUBBLE_FRAME8
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.timer += 10
+	if object.timer < 512
+		object.scale += 10
+	else
+		if object.timer > 1024
+			object.scale -= 10
+		else
+			temp0 = object.timer
+			temp0 %= 256
+			if temp0 < 128
+				object.scale += 5
+			else
+				object.scale -= 5
+			end if
+		end if
+	end if
+end event
+
+
+event ObjectDraw
+#platform: USE_ORIGINS
+	object.inkEffect = INK_ALPHA
+	object.alpha = 180
+	
+	temp0 = object.timer
+	temp0 %= 20
+	if temp0 == 0
+		DrawSpriteScreenFX(object.frame, FX_SCALE, object.drawPos.x, object.drawPos.y)
+	end if
+#endplatform
+	
+#platform: USE_STANDALONE
+	object.inkEffect = INK_ALPHA
+	object.alpha = 180
+	
+	temp0 = object.timer
+	temp0 %= 20
+	if temp0 == 0
+		DrawSpriteScreenFX(object.frame, FX_SCALE, object.drawPos.x, object.drawPos.y)
+	end if
+#endplatform
+end event
+
+
+event ObjectStartup
+	// Likely an oversignt made when copying scripts from CPZ - for some reason the CPZ sheet is loaded despite this being ARZ
+	// The ARZ version of this sheet exists too, but it remains unused because of this
+	LoadSpriteSheet("ARZ/Objects.gif")
+
+	SpriteFrame(-8, -10, 16, 20, 198, 74)
+	SpriteFrame(-8, -10, 16, 20, 0, 236)
+	SpriteFrame(-8, -10, 16, 20, 17, 236)
+	SpriteFrame(-8, -10, 16, 20, 34, 236)
+	SpriteFrame(-8, -10, 16, 20, 51, 236)
+	SpriteFrame(-8, -10, 16, 20, 181, 74)
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("Global/Water.gif")
+	SpriteFrame(-2, -2, 4, 4, 157, 2)
+	
+	// Although used by this object, it's not to be set from the editor
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

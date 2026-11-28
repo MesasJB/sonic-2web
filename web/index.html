@@ -49,6 +49,8 @@
 
   .bar { display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:12px; flex-wrap:wrap; }
   .bar small { color:var(--muted); }
+  button.link { background:none; border:0; color:var(--muted); text-decoration:underline; padding:0 8px 0 0; font-weight:400; font-size:12px; cursor:pointer; }
+  button.link:hover { color:var(--text); }
   button.sec { background:#1c2032; color:var(--text); border:1px solid var(--line); padding:9px 16px; margin-left:6px; }
   button.sec:hover { background:#252a42; }
 </style>
@@ -69,10 +71,11 @@
     <div id="game">
       <div id="stage">
         <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
-        <div id="crash"><h3>El juego se detuvo</h3><p>Copiá este texto y mandámelo para poder arreglarlo. Si no tiene detalles, recargá la página con <b>?debug=1</b> al final de la dirección y repetí lo que hiciste.</p><pre id="crashLog"></pre><button id="crashCopy" class="sec">Copiar texto</button> <button id="crashReload" class="sec">Recargar</button></div>
+        <div id="crash"><h3 id="crashTitle">El juego se detuvo</h3><p>Copiá este texto y mandámelo para poder arreglarlo. Si no tiene detalles, recargá la página con <b>?debug=1</b> al final de la dirección y repetí lo que hiciste.</p><pre id="crashLog"></pre><button id="crashCopy" class="sec">Copiar texto</button> <button id="crashReload" class="sec">Recargar</button> <button id="crashClose" class="sec">Cerrar</button></div>
       </div>
       <div class="bar">
         <small>Hacé clic en el juego para que tome el teclado.</small>
+        <span><button id="logBtn" class="link">Registro</button><button id="nomodsBtn" class="link">Apagar mods</button></span>
         <span>
           <button id="fsBtn" class="sec">⛶ Pantalla completa</button>
         </span>
@@ -82,7 +85,7 @@
   </div>
 
 <script>
-  var BUILD_VERSION = '5';   // subí este número si publicás una compilación nueva
+  var BUILD_VERSION = '8';   // subí este número si publicás una compilación nueva
   var statusEl   = document.getElementById('status');
   var progressEl = document.getElementById('progress');
   var playBtn    = document.getElementById('playBtn');
@@ -155,12 +158,25 @@
   function modDirs(fs) {
     try { return fs.readdir('/mods').filter(function (n) { return n !== '.' && n !== '..'; }); } catch (e) { return []; }
   }
+  var NOMODS = /[?&]nomods=1/.test(location.search);
+  function forceInactive(txt) {
+    return 'Active=false\n' + txt.replace(/^[ \t]*Active[ \t]*=.*(\r?\n|$)/gmi, '');
+  }
   function restoreMods() {
     var fs = getFS();
     if (!fs) return;
     modDirs(fs).forEach(function (d) {
+      var path = '/mods/' + d + '/mod.ini';
       var saved = lsGet('sonic2:modini:' + d);
-      if (saved !== null) { try { fs.writeFile('/mods/' + d + '/mod.ini', saved); } catch (e) {} }
+      try {
+        if (NOMODS) { lsDel('sonic2:modini:' + d); saved = null; }
+        if (saved === null) {
+          // primera vez (o mods apagados a pedido): el mod arranca DESACTIVADO
+          fs.writeFile(path, forceInactive(fs.readFile(path, { encoding: 'utf8' })));
+        } else {
+          fs.writeFile(path, saved);
+        }
+      } catch (e) {}
     });
   }
   function persistMods() {
@@ -182,16 +198,33 @@
   var logLines = [];
   function pushLog(args) {
     var t = Array.prototype.join.call(args, ' ');
+    // se descartan los mensajes de sonidos, que llenan el registro y no sirven
+    if (/^Set SFX \(|^Loaded Data File 'Data\/SoundFX\//.test(t)) return;
     logLines.push(t);
-    if (logLines.length > 80) logLines.shift();
+    if (logLines.length > 1500) logLines.shift();
   }
   var crashed = false;
-  function showCrash(reason) {
-    if (crashed) return;
-    crashed = true;
+  function showCrash(reason, manual) {
+    if (crashed && !manual) return;
+    if (!manual) crashed = true;
+    document.getElementById('crashTitle').textContent = manual ? 'Registro del juego' : 'El juego se detuvo';
     var st = document.getElementById('start');
     if (st.style.display !== 'none') { st.style.display = 'none'; document.getElementById('game').style.display = 'block'; }
-    document.getElementById('crashLog').textContent = (reason ? 'Motivo: ' + reason + '\n\n' : '') + logLines.join('\n');
+    var head = ['Pagina v' + BUILD_VERSION + ' | URL: ' + location.search + ' | mods apagados por URL: ' + NOMODS];
+    var fs2 = getFS();
+    if (fs2) {
+      var dirs2 = modDirs(fs2);
+      if (!dirs2.length) head.push('Mods dentro del juego: ninguno');
+      dirs2.forEach(function (d) {
+        try {
+          var ini = fs2.readFile('/mods/' + d + '/mod.ini', { encoding: 'utf8' });
+          var act = /^[ \t]*Active[ \t]*=[ \t]*(\w+)/mi.exec(ini);
+          head.push('Mod "' + d + '": Active=' + (act ? act[1] : '(no figura)'));
+          head.push('   mod.ini => ' + ini.replace(/\r?\n/g, ' | ').slice(0, 300));
+        } catch (e) { head.push('Mod "' + d + '": no se pudo leer mod.ini'); }
+      });
+    }
+    document.getElementById('crashLog').textContent = head.join('\n') + '\n\n' + (reason ? 'Motivo: ' + reason + '\n\n' : '') + logLines.join('\n');
     document.getElementById('crash').style.display = 'block';
   }
   window.addEventListener('error', function (e) { showCrash(e.message); });
@@ -201,6 +234,11 @@
     if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {});
   });
   document.getElementById('crashReload').addEventListener('click', function () { location.reload(); });
+  document.getElementById('crashClose').addEventListener('click', function () { document.getElementById('crash').style.display = 'none'; });
+  document.getElementById('logBtn').addEventListener('click', function () { showCrash('', true); });
+  document.getElementById('nomodsBtn').addEventListener('click', function () {
+    if (confirm('Se van a apagar todos los mods y se recarga la pagina. ¿Continuar?')) location.href = location.pathname + '?nomods=1';
+  });
 
   // ?debug=1 -> el motor escribe mensajes detallados (se guardan para el aviso de error)
   var DEBUG = /[?&]debug=1/.test(location.search);

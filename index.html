@@ -26,6 +26,7 @@
   #status { margin-top:16px; font-size:13px; color:var(--muted); min-height:18px; }
   progress { width:min(300px, 80%); height:8px; margin-top:12px; accent-color:var(--accent); }
 
+
   /* Juego */
   #game { display:none; }
   #stage { background:#000; border-radius:10px; overflow:hidden; display:flex; align-items:center; justify-content:center; }
@@ -37,14 +38,19 @@
     width:100vw !important; height:100vh !important; aspect-ratio:auto; object-fit:contain;
   }
 
+
+  /* Aviso si el juego se detiene */
+  #crash { display:none; position:absolute; inset:0; z-index:5; background:rgba(8,9,13,.94); padding:16px; overflow:auto; }
+  #crash h3 { margin:0 0 6px; }
+  #crash p { margin:0 0 10px; color:var(--muted); font-size:13px; line-height:1.5; }
+  #crash pre { margin:0 0 10px; max-height:55%; overflow:auto; background:#0a0c12; border:1px solid var(--line); border-radius:8px;
+               padding:10px; font-size:12px; color:#f0b4a8; white-space:pre-wrap; user-select:text; }
+  #stage { position:relative; }
+
   .bar { display:flex; justify-content:space-between; align-items:center; margin-top:12px; gap:12px; flex-wrap:wrap; }
   .bar small { color:var(--muted); }
-  #diag { margin:10px 0 0; padding:10px; background:#0a0c12; border:1px solid var(--line); border-radius:8px;
-          color:#9fe3b0; font-size:12px; white-space:pre-wrap; user-select:text; }
   button.sec { background:#1c2032; color:var(--text); border:1px solid var(--line); padding:9px 16px; margin-left:6px; }
   button.sec:hover { background:#252a42; }
-  #fsBtnOLD { background:#1c2032; color:var(--text); border:1px solid var(--line); padding:9px 16px; }
-  #fsBtn:hover { background:#252a42; }
 </style>
 </head>
 <body>
@@ -53,31 +59,30 @@
     <div id="start">
       <div class="tag">Decompilación RSDKv4</div>
       <h1>Sonic <span>2</span></h1>
-      <p>Sonic the Hedgehog 2 corriendo directo en tu navegador. Al tocar Jugar se descarga el juego (unos 48 MB) y empieza solo.</p>
+      <p>Sonic the Hedgehog 2 corriendo directo en tu navegador. Al tocar Jugar se descarga el juego y empieza solo.</p>
       <button id="playBtn">▶ Jugar</button>
       <div><progress id="progress" hidden max="100" value="0"></progress></div>
       <div id="status"></div>
+
     </div>
 
     <div id="game">
       <div id="stage">
         <canvas id="canvas" tabindex="-1" oncontextmenu="event.preventDefault()"></canvas>
+        <div id="crash"><h3>El juego se detuvo</h3><p>Copiá este texto y mandámelo para poder arreglarlo. Si no tiene detalles, recargá la página con <b>?debug=1</b> al final de la dirección y repetí lo que hiciste.</p><pre id="crashLog"></pre><button id="crashCopy" class="sec">Copiar texto</button> <button id="crashReload" class="sec">Recargar</button></div>
       </div>
       <div class="bar">
         <small>Hacé clic en el juego para que tome el teclado.</small>
         <span>
-          <button id="delBtn" class="sec">🗑 Borrar guardado</button>
-          <button id="sndBtn" class="sec">🔊 Probar sonido</button>
           <button id="fsBtn" class="sec">⛶ Pantalla completa</button>
         </span>
       </div>
-      <pre id="diag" hidden></pre>
     </div>
 
   </div>
 
 <script>
-  var BUILD_VERSION = '3';   // subí este número si publicás una compilación nueva
+  var BUILD_VERSION = '5';   // subí este número si publicás una compilación nueva
   var statusEl   = document.getElementById('status');
   var progressEl = document.getElementById('progress');
   var playBtn    = document.getElementById('playBtn');
@@ -90,11 +95,18 @@
     e.preventDefault();
   }, false);
 
-
-  // --- Guardado persistente: el juego escribe SData.bin en memoria; lo copiamos al navegador ---
-  var SAVE_FILES = ['SData.bin', 'UData.bin'];
-  var saveInfo = { fs: false, lastSave: null, restored: [], error: null };
+  function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
   function getFS() { return Module.FS || (typeof FS !== 'undefined' ? FS : null); }
+
+  // ---------------------------------------------------------------------------
+  // Guardado persistente. El juego escribe SData.bin / UData.bin en la memoria del
+  // navegador; los copiamos a localStorage y los devolvemos al abrir la página.
+  // Lo que hagas dentro del juego (guardar, borrar partida) se refleja solo.
+  // ---------------------------------------------------------------------------
+  var SAVE_FILES = ['SData.bin', 'UData.bin'];
+  var known = {};                       // archivos que ya existieron en esta sesión
   function bytesToB64(u8) {
     var bin = '', CH = 0x8000;
     for (var i = 0; i < u8.length; i += CH) bin += String.fromCharCode.apply(null, u8.subarray(i, i + CH));
@@ -107,28 +119,28 @@
   }
   function restoreSaves() {
     var fs = getFS();
-    saveInfo.fs = !!fs;
-    if (!fs) { saveInfo.error = 'FS no disponible: compilá con el compilar.bat nuevo'; return; }
+    if (!fs) return;
     SAVE_FILES.forEach(function (name) {
       try {
-        var b64 = localStorage.getItem('sonic2:' + name);
-        if (b64) { fs.writeFile('/' + name, b64ToBytes(b64)); saveInfo.restored.push(name); }
-      } catch (e) { saveInfo.error = 'restaurar ' + name + ': ' + e.message; }
+        var b64 = lsGet('sonic2:' + name);
+        if (b64) { fs.writeFile('/' + name, b64ToBytes(b64)); known[name] = true; }
+      } catch (e) {}
     });
   }
-  var noPersist = false;
   function persistSaves() {
     var fs = getFS();
-    if (!fs || noPersist) return;
+    if (!fs) return;
     SAVE_FILES.forEach(function (name) {
-      try {
-        var data = fs.readFile('/' + name);
-        var b64 = bytesToB64(data);
-        if (localStorage.getItem('sonic2:' + name) !== b64) {
-          localStorage.setItem('sonic2:' + name, b64);
-          saveInfo.lastSave = new Date().toLocaleTimeString();
-        }
-      } catch (e) { /* el archivo todavía no existe: no hay nada que guardar */ }
+      var data;
+      try { data = fs.readFile('/' + name); }
+      catch (e) {
+        // el juego borró el archivo: borramos también la copia guardada
+        if (known[name]) { lsDel('sonic2:' + name); known[name] = false; }
+        return;
+      }
+      known[name] = true;
+      var b64 = bytesToB64(data);
+      if (lsGet('sonic2:' + name) !== b64) lsSet('sonic2:' + name, b64);
     });
   }
   setInterval(persistSaves, 2000);
@@ -136,22 +148,78 @@
   window.addEventListener('pagehide', persistSaves);
   window.addEventListener('beforeunload', persistSaves);
 
-  // Guardamos las líneas de log relacionadas con audio para el diagnóstico
-  var logs = [];
-  function logLine(args) {
-    var t = Array.prototype.join.call(args, ' ');
-    if (/audio|sound|sfx|vorbis|ogg|sdl|error|unable|fail/i.test(t) && logs.length < 40) logs.push(t);
+  // ---------------------------------------------------------------------------
+  // Mods. Están dentro del juego (carpeta /mods) y se activan desde el menú del propio juego.
+  // Guardamos el mod.ini de cada mod para que lo que actives se acuerde al recargar.
+  // ---------------------------------------------------------------------------
+  function modDirs(fs) {
+    try { return fs.readdir('/mods').filter(function (n) { return n !== '.' && n !== '..'; }); } catch (e) { return []; }
   }
-  window.addEventListener('error', function (e) { logs.push('JS error: ' + e.message); });
-  window.addEventListener('unhandledrejection', function (e) { logs.push('Promise error: ' + (e.reason && e.reason.message || e.reason)); });
+  function restoreMods() {
+    var fs = getFS();
+    if (!fs) return;
+    modDirs(fs).forEach(function (d) {
+      var saved = lsGet('sonic2:modini:' + d);
+      if (saved !== null) { try { fs.writeFile('/mods/' + d + '/mod.ini', saved); } catch (e) {} }
+    });
+  }
+  function persistMods() {
+    var fs = getFS();
+    if (!fs) return;
+    modDirs(fs).forEach(function (d) {
+      try {
+        var txt = fs.readFile('/mods/' + d + '/mod.ini', { encoding: 'utf8' });
+        if (lsGet('sonic2:modini:' + d) !== txt) lsSet('sonic2:modini:' + d, txt);
+      } catch (e) {}
+    });
+  }
+  setInterval(persistMods, 2000);
+  window.addEventListener('pagehide', persistMods);
 
+  // ---------------------------------------------------------------------------
+  // Aviso de error: si el juego se detiene mostramos los últimos mensajes para poder copiarlos
+  // ---------------------------------------------------------------------------
+  var logLines = [];
+  function pushLog(args) {
+    var t = Array.prototype.join.call(args, ' ');
+    logLines.push(t);
+    if (logLines.length > 80) logLines.shift();
+  }
+  var crashed = false;
+  function showCrash(reason) {
+    if (crashed) return;
+    crashed = true;
+    var st = document.getElementById('start');
+    if (st.style.display !== 'none') { st.style.display = 'none'; document.getElementById('game').style.display = 'block'; }
+    document.getElementById('crashLog').textContent = (reason ? 'Motivo: ' + reason + '\n\n' : '') + logLines.join('\n');
+    document.getElementById('crash').style.display = 'block';
+  }
+  window.addEventListener('error', function (e) { showCrash(e.message); });
+  window.addEventListener('unhandledrejection', function (e) { showCrash(String(e.reason && e.reason.message || e.reason)); });
+  document.getElementById('crashCopy').addEventListener('click', function () {
+    var t = document.getElementById('crashLog').textContent;
+    if (navigator.clipboard) navigator.clipboard.writeText(t).catch(function () {});
+  });
+  document.getElementById('crashReload').addEventListener('click', function () { location.reload(); });
+
+  // ?debug=1 -> el motor escribe mensajes detallados (se guardan para el aviso de error)
+  var DEBUG = /[?&]debug=1/.test(location.search);
+  function writeDebugSettings() {
+    var fs = getFS();
+    if (!fs || !DEBUG) return;
+    try { fs.writeFile('/settings.ini', '[Dev]\nEngineDebugMode=true\n'); } catch (e) {}
+  }
+
+  // ---------------------------------------------------------------------------
   // Configuración que Emscripten espera encontrar
+  // ---------------------------------------------------------------------------
   var Module = {
     canvas: canvas,
+    preRun: [restoreSaves, writeDebugSettings],
     locateFile: function (path) { return /\.wasm$/.test(path) ? path + '?v=' + BUILD_VERSION : path; },
-    preRun: [restoreSaves],
-    print: function () { logLine(arguments); console.log.apply(console, arguments); },
-    printErr: function () { logLine(arguments); console.warn.apply(console, arguments); },
+    print: function () { pushLog(arguments); console.log.apply(console, arguments); },
+    printErr: function () { pushLog(arguments); console.warn.apply(console, arguments); },
+    onAbort: function (what) { showCrash(String(what)); },
     totalDependencies: 0,
     setStatus: function (text) {
       if (!text) { statusEl.textContent = ''; progressEl.hidden = true; return; }
@@ -171,7 +239,9 @@
       Module.setStatus(left
         ? 'Preparando… (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')'
         : 'Listo');
-    }
+    },
+    // Se ejecuta con todos los archivos ya cargados y antes de que arranque el motor
+    onRuntimeInitialized: function () { restoreMods(); }
   };
 
   // --- Audio: el navegador solo lo permite después de un clic ---
@@ -188,6 +258,12 @@
   });
 
   // --- Botón Jugar: el juego se carga DESPUÉS del clic, así el audio queda habilitado ---
+  function showGame() {
+    document.getElementById('start').style.display = 'none';
+    document.getElementById('game').style.display = 'block';
+    canvas.focus();
+    unlockAudio();
+  }
   playBtn.addEventListener('click', function () {
     playBtn.disabled = true;
     playBtn.textContent = 'Cargando…';
@@ -198,23 +274,10 @@
     s.onerror = function () { statusEl.textContent = 'No se pudo cargar index.js'; playBtn.disabled = false; playBtn.textContent = '▶ Jugar'; };
     document.body.appendChild(s);
 
-    // Mostrar el juego cuando termine de descargar
     var wait = setInterval(function () {
-      if (window.__gameReady) {
-        clearInterval(wait);
-        document.getElementById('start').style.display = 'none';
-        document.getElementById('game').style.display = 'block';
-        canvas.focus();
-        unlockAudio();
-      }
+      if (window.__gameReady) { clearInterval(wait); showGame(); }
     }, 150);
-    // Respaldo: si por algún motivo no detectamos "Listo", mostramos el juego igual
-    setTimeout(function () {
-      clearInterval(wait);
-      document.getElementById('start').style.display = 'none';
-      document.getElementById('game').style.display = 'block';
-      unlockAudio();
-    }, 120000);
+    setTimeout(function () { clearInterval(wait); showGame(); }, 120000);   // respaldo
   });
 
   canvas.addEventListener('click', function () { canvas.focus(); unlockAudio(); });
@@ -229,54 +292,9 @@
     canvas.focus();
   });
 
-  // --- Diagnóstico y prueba de sonido ---
-  function getSdlCtx() {
-    return (window.__sonicAudio && window.__sonicAudio.ctx) ||
-           (Module.SDL2 && Module.SDL2.audioContext) ||
-           (typeof SDL !== 'undefined' && SDL.audioContext) || null;
-  }
-  function showDiag(extra) {
-    var ctx = getSdlCtx();
-    var lines = [
-      'Build con audio propio cargado: ' + (typeof Module._web_audio_fill === 'function' ? 'sí' : 'NO (el index.wasm que se descargó es viejo)'),
-      'Audio propio (Web Audio): ' + (window.__sonicAudio ? 'sí' : 'NO') + ' | SDL2 audio: ' + (Module.SDL2 ? 'sí' : 'no'),
-      'AudioContext del juego: ' + (ctx ? ctx.state + ' @ ' + ctx.sampleRate + ' Hz' : 'NO EXISTE (el juego no abrió audio)'),
-      'Pestaña silenciada por el navegador: revisá el ícono de la pestaña',
-      'Guardado: FS ' + (saveInfo.fs ? 'ok' : 'NO disponible') + ', restaurado: ' + (saveInfo.restored.join(', ') || 'nada') + ', último guardado: ' + (saveInfo.lastSave || 'ninguno todavía') + (saveInfo.error ? ' | ' + saveInfo.error : ''),
-      'Logs relacionados:'
-    ].concat(logs.length ? logs : ['  (ninguno)']);
-    if (extra) lines.unshift(extra);
-    var d = document.getElementById('diag');
-    d.hidden = false;
-    d.textContent = lines.join('\n');
-  }
-  document.getElementById('sndBtn').addEventListener('click', function () {
-    var msg;
-    try {
-      var AC = window.AudioContext || window.webkitAudioContext;
-      var c = new AC();
-      c.resume();
-      var o = c.createOscillator(), g = c.createGain();
-      g.gain.value = 0.15;
-      o.frequency.value = 440;
-      o.connect(g); g.connect(c.destination);
-      o.start(); o.stop(c.currentTime + 0.5);
-      msg = 'Prueba: tendrías que haber escuchado un pitido de medio segundo. Si NO lo oíste, el problema es de tu PC/navegador (volumen, pestaña silenciada, salida de audio).';
-    } catch (e) { msg = 'Falló la prueba de audio del navegador: ' + e.message; }
-    unlockAudio();
-    showDiag(msg);
-  });
-
-  document.getElementById('delBtn').addEventListener('click', function () {
-    if (!confirm('¿Borrar la partida guardada? No se puede deshacer.')) return;
-    noPersist = true;
-    SAVE_FILES.forEach(function (n) { localStorage.removeItem('sonic2:' + n); });
-    location.reload();
-  });
-
   // Que las flechas y el espacio no hagan scroll en la página
   window.addEventListener('keydown', function (e) {
-    if (['ArrowUp','ArrowDown','ArrowLeft','ArrowRight',' '].indexOf(e.key) > -1) e.preventDefault();
+    if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].indexOf(e.key) > -1) e.preventDefault();
   }, { passive: false });
 </script>
 </body>

@@ -1,0 +1,52 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: H Propeller Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	
+end event
+
+
+event ObjectDraw
+	DrawSprite(SCZSetup_hPropellerFrame)
+
+	temp0 = object.ypos
+	temp0 += 0x100000
+
+	DrawSpriteXY(SCZSetup_hPropellerFrame, object.xpos, temp0)
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("SCZ/Objects.gif")
+
+	// Propeller frames
+	SpriteFrame(-62, -2, 124, 5, 332, 66)
+	SpriteFrame(-40, -2, 78, 5, 332, 71)
+	SpriteFrame(-24, -2, 46, 5, 358, 76)
+	SpriteFrame(-11, -1, 22, 4, 289, 216)
+	SpriteFrame(-22, -2, 46, 5, 396, 189)
+	SpriteFrame(-39, -2, 79, 5, 278, 76)
+end event
+
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("SCZ/Objects.gif")
+
+	// Propeller frames
+	SpriteFrame(-62, -2, 124, 5, 1, 171)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

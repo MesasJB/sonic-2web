@@ -1,0 +1,372 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Tornado Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0 : object.timer
+private alias object.value1 : object.stood
+private alias object.value2 : object.gravityForce
+private alias object.value3 : object.storedPos.y
+private alias object.value4 : object.lastPos.y
+private alias object.value5 : object.collisionOffset.y
+private alias object.value6 : object.pilotFrame
+private alias object.value7 : object.pilotFrameDelay
+private alias object.value8 : object.pilotAnimPos
+private alias object.value9 : object.propellerFrame
+private alias object.value10 : object.propellerTimer
+private alias object.value11 : object.turnTimer
+private alias object.value12 : object.turnFrameDelay
+private alias object.value13 : object.turnAnimPos
+private alias object.value14 : object.turnAngle
+private alias object.value18 : object.sortedDrawOrder
+
+private alias -1 : DRAWORDER_PLAYER
+
+// States
+private alias 0 : TORNADO_IDLE
+private alias 1 : TORNADO_JUMP_RECOIL
+private alias 2 : TORNADO_JUMP_REBOUND
+private alias 3 : TORNADO_LAND
+
+// Player Aliases
+private alias object.type : player.type
+private alias object.xpos : player.xpos
+private alias object.ypos : player.ypos
+private alias object.yvel : player.yvel
+private alias object.jumpPress : player.jumpPress
+
+
+// ========================
+// Tables
+// ========================
+
+private table Tornado_TailsPilotFrameTable
+	13, 1
+	14, 1
+	15, 1
+	16, 1
+end table
+
+private table Tornado_SonicPilotFrameTable
+	17, 1
+	18, 1
+end table
+
+private table Tornado_TurnUpFrameTable
+	10, 2
+	9, 2
+	8, 2
+end table
+
+private table Tornado_TurnDownFrameTable
+	10, 2
+	11, 2
+	12, 2
+end table
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.lastPos.y = object.ypos
+	if object.turnAngle > 0
+		object.drawOrder = 3
+	else
+		object.drawOrder = 4
+	end if
+	object.frame = 10
+	// The normal touch input code in the Player Object only supports the 4 directions, so let's redo the calculations again but account for diagonals this time, for smoother Tornado control
+	if options.touchControls == true
+		CheckTouchRect(0, 96, screen.xcenter, screen.ysize)
+		if checkResult > -1
+			arrayPos0 = checkResult
+			temp0 = touchscreen[arrayPos0].xpos
+			temp0 -= saveRAM[39]
+			temp1 = touchscreen[arrayPos0].ypos
+			temp1 -= saveRAM[40]
+
+			ATan2(temp2, temp0, temp1)
+			temp2 += 16
+			temp2 &= 255
+			temp2 >>= 5
+			switch temp2
+			case 0
+				keyDown[0].right = true
+				break
+
+			case 1
+				keyDown[0].right = true
+				keyDown[0].down = true
+				break
+
+			case 2
+				keyDown[0].down = true
+				break
+
+			case 3
+				keyDown[0].down = true
+				keyDown[0].left = true
+				break
+
+			case 4
+				keyDown[0].left = true
+				break
+
+			case 5
+				keyDown[0].left = true
+				keyDown[0].up = true
+				break
+
+			case 6
+				keyDown[0].up = true
+				break
+
+			case 7
+				keyDown[0].up = true
+				keyDown[0].right = true
+				break
+			end switch
+		end if
+	end if
+
+	switch object.state
+	case TORNADO_IDLE
+		if player[0].yvel < 0
+			if player[0].jumpPress == true
+				object.gravityForce = 0x20000
+				object.storedPos.y = object.ypos
+				object.state++
+			end if
+		end if
+		break
+
+	case TORNADO_JUMP_RECOIL // jump force pushes tornado downwards
+		object.gravityForce -= 0x2000
+		object.ypos += object.gravityForce
+		if object.gravityForce < 0
+			object.state++
+		end if
+		break
+
+	case TORNADO_JUMP_REBOUND // tornado returns to its original position
+		object.gravityForce -= 0x1000
+		object.ypos += object.gravityForce
+		if object.ypos <= object.storedPos.y
+			object.ypos = object.storedPos.y
+			object.gravityForce = 0
+			object.state = TORNADO_IDLE
+		end if
+		break
+
+	case TORNADO_LAND
+		object.gravityForce -= 0x2000
+		object.ypos += object.gravityForce
+		object.timer++
+		if object.timer == 24
+			object.gravityForce = 0
+			object.state = TORNADO_IDLE
+		end if
+		break
+		
+	end switch
+
+	if object.stood == true
+		object.xpos += SCZSetup_scrollVelocity.x
+		object.ypos += SCZSetup_scrollVelocity.y
+		temp0 = object.turnAngle
+		temp0 /= 2 // each sprite lasts 2 frames
+		temp0 += 10 // SpriteFrame ID offset
+		object.frame = temp0
+		if keyDown[0].up == true
+			object.yvel = -0x10000
+			if object.turnAngle > -4
+				object.turnAngle--
+			end if
+		else
+			if keyDown[0].down == true
+				object.yvel = 0x10000
+				if object.turnAngle < 4
+					object.turnAngle++
+				end if
+			else
+				if object.turnAngle > 0
+					object.turnAngle--
+				end if
+				if object.turnAngle < 0
+					object.turnAngle++
+				end if
+				object.yvel = 0
+			end if
+
+		end if
+	else
+
+		object.yvel = 0
+	end if
+
+	object.ypos += object.yvel
+	temp0 = camera[0].ypos
+	temp0 -= 52
+	temp0 <<= 16
+	if object.ypos < temp0
+		object.ypos = temp0
+	end if
+
+	temp0 = camera[0].ypos
+	temp0 += 76
+	temp0 <<= 16
+	if object.ypos > temp0
+		object.ypos = temp0
+	end if
+
+	temp0 = object.ypos
+	object.lastPos.y &= 0xFFFF0000
+	object.collisionOffset.y = object.ypos
+	object.collisionOffset.y &= 0xFFFF0000
+	object.collisionOffset.y -= object.lastPos.y
+	object.ypos = object.lastPos.y
+
+	object.stood = false
+	foreach (GROUP_PLAYERS, currentPlayer, ACTIVE_ENTITIES)
+		temp2 = player[currentPlayer].yvel
+		BoxCollisionTest(C_PLATFORM, object.entityPos, -20, -8, 20, 8, currentPlayer, C_BOX, C_BOX, C_BOX, C_BOX)
+		if checkResult == true
+			player[currentPlayer].xpos += SCZSetup_scrollVelocity.x
+			player[currentPlayer].ypos += object.collisionOffset.y
+			if temp2 > 0x10000
+				object.timer = 0
+				object.gravityForce = 0x20000
+				object.state = TORNADO_LAND
+			end if
+			object.stood |= true
+		end if
+	next
+
+	object.ypos = temp0
+
+	temp0 = player[0].xpos
+	temp0 -= object.xpos
+	Abs(temp0)
+	if temp0 > 0x100000
+		if player[0].xpos > object.xpos
+			temp0 = player[0].xpos
+			temp0 -= object.xpos
+			temp0 -= 0x100000
+			if temp0 > 0x80000
+				temp0 = 0x80000
+			end if
+			object.xpos += temp0
+		else
+			temp0 = player[0].xpos
+			temp0 -= object.xpos
+			temp0 += 0x100000
+			if temp0 < -0x80000
+				temp0 = -0x80000
+			end if
+			object.xpos += temp0
+		end if
+	end if
+
+	temp0 = -0x100000
+	temp0 += object.xpos
+	temp1 = stage.curXBoundary1
+	temp1 <<= 16
+	if temp0 < temp1
+		object.xpos = temp1
+		object.xpos += 0x100000
+	end if
+
+	object.propellerFrame = object.propellerTimer
+	object.propellerTimer++
+	object.propellerTimer &= 7
+
+	if object.pilotFrameDelay <= 1
+		CheckEqual(stage.playerListPos, PLAYER_TAILS_A)
+		temp0 = checkResult
+		CheckEqual(stage.playerListPos, PLAYER_MIGHTY_A)
+		temp0 |= checkResult
+		CheckEqual(stage.playerListPos, PLAYER_RAY_A)
+		temp0 |= checkResult
+
+		if temp0 == true
+			GetTableValue(object.pilotFrame, object.pilotAnimPos, Tornado_SonicPilotFrameTable)
+			object.pilotAnimPos++
+
+			GetTableValue(object.pilotFrameDelay, object.pilotAnimPos, Tornado_SonicPilotFrameTable)
+			object.pilotAnimPos++
+		else
+			GetTableValue(object.pilotFrame, object.pilotAnimPos, Tornado_TailsPilotFrameTable)
+			object.pilotAnimPos++
+
+			GetTableValue(object.pilotFrameDelay, object.pilotAnimPos, Tornado_TailsPilotFrameTable)
+			object.pilotAnimPos++
+		end if
+		object.pilotAnimPos &= 15
+	else
+		object.pilotFrameDelay--
+	end if
+end event
+
+
+event ObjectDraw
+	DrawSprite(object.propellerFrame) 		// propeller
+	DrawSprite(object.pilotFrame) 	// pilot
+	DrawSprite(object.frame)			// tornado
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("SCZ/Objects.gif")
+	SpriteFrame(21, -2, 6, 44, 395, 145)		// Propeller - Frame 1 		- #0
+	SpriteFrame(21, -2, 6, 44, 402, 145)		// Propeller - Frame 2 		- #1
+	SpriteFrame(21, -2, 6, 44, 409, 145)		// Propeller - Frame 3 		- #2
+	SpriteFrame(21, -2, 6, 44, 416, 145)		// Propeller - Frame 4 		- #3
+	SpriteFrame(21, -2, 6, 44, 423, 145)		// Propeller - Frame 5 		- #4
+	SpriteFrame(21, -2, 6, 44, 430, 145)		// Propeller - Frame 6 		- #5
+	SpriteFrame(21, -2, 6, 44, 437, 145)		// Propeller - Frame 7 		- #6
+	SpriteFrame(21, -2, 6, 44, 444, 145)		// Propeller - Frame 8		- #7
+	SpriteFrame(-95, -14, 116, 60, 161, 81)  	// Tornado Up - #8
+	SpriteFrame(-95, -15, 116, 62, 278, 81)		// Tornado Up - #9
+	SpriteFrame(-95, -16, 116, 64, 395, 81) 	// Tornado - #10
+	SpriteFrame(-95, -14, 116, 62, 161, 141) 	// Tornado Down - #11
+	SpriteFrame(-95, -15, 116, 60, 278, 143) 	// Tornado Down - #12
+	SpriteFrame(-44, -6, 21, 16, 161, 65)		// Pilot (Tails) - Frame 1 	- #13
+	SpriteFrame(-45, -6, 23, 16, 183, 65)		// Pilot (Tails) - Frame 2 	- #14
+	SpriteFrame(-44, -7, 21, 17, 483, 177)		// Pilot (Tails) - Frame 3 	- #15
+	SpriteFrame(-45, -7, 21, 17, 25, 181)		// Pilot (Tails) - Frame 4 	- #16
+	SpriteFrame(-47, -8, 24, 20, 121, 33)		// Pilot (Sonic) - Frame 6 	- #17
+	SpriteFrame(-47, -8, 24, 20, 121, 53)		// Pilot (Sonic) - Frame 2 	- #18
+
+	// Bye bye player 2
+	player[1].type = TypeName[Blank Object]
+	playerCount = 1
+
+	if stage.playerListPos == PLAYER_TAILS_A
+		player[0].ypos += 0x40000
+	end if
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("SCZ/Objects.gif")
+	SpriteFrame(-95, -16, 116, 64, 261, 191)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

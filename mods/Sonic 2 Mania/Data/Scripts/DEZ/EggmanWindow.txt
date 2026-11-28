@@ -1,0 +1,270 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Eggman Window Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias 0 : EGGMANWINDOWANI_WINDOWCLOSED
+private alias 1 : EGGMANWINDOWANI_OPENWINDOW
+private alias 2 : EGGMANWINDOWANI_IDLE
+private alias 3 : EGGMANWINDOWANI_LAUGH
+private alias 4 : EGGMANWINDOWANI_STUNNED
+private alias 5 : EGGMANWINDOWANI_CLOSEWINDOW
+private alias 6 : EGGMANWINDOWANI_DEFEATED
+
+private alias object.value0 : object.timer
+private alias object.value1 : object.scanTimer
+private alias object.value2 : object.scanFrame
+
+// Player Aliases
+private alias object.animation : player.animation
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	// This event exists in the code, but it's empty...
+	
+	// Perhaps animation was originally done here, before being moved to ObjectDraw instead?
+	// Normally you wouldn't want animation in an ObjectDraw, but it seems to be intentional here so that Eggman keeps laughing after Sonic dies
+end event
+
+
+event ObjectDraw
+	switch object.animation
+	case EGGMANWINDOWANI_WINDOWCLOSED
+		DrawSpriteFX(28, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case EGGMANWINDOWANI_OPENWINDOW
+		object.animationTimer++
+		if object.animationTimer == 2
+			object.animationTimer = 0
+			object.frame++
+			if object.frame == 5
+				object.animation = EGGMANWINDOWANI_IDLE
+			end if
+		end if
+		DrawSpriteFX(28, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.frame, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case EGGMANWINDOWANI_IDLE
+		DrawSpriteFX(28, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(5, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case EGGMANWINDOWANI_LAUGH
+		if object.frame < 6
+			object.frame = 6
+		end if
+		object.animationTimer++
+		if object.animationTimer >= 4
+			object.animationTimer = 0
+			object.frame++
+		end if
+		if object.frame > 10
+			object.frame = 8
+		end if
+		object.timer++
+		if object.timer >= 999
+			object.timer = 0
+			object.animationTimer = 0
+			object.frame = 5
+			if player[0].animation != ANI_DYING
+				object.animation = EGGMANWINDOWANI_IDLE
+			end if
+		end if
+		DrawSpriteFX(28, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.frame, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case EGGMANWINDOWANI_STUNNED
+		if object.frame < 11
+			object.frame = 11
+		end if
+		object.animationTimer++
+		if object.animationTimer >= 2
+			object.animationTimer = 0
+			object.frame++
+		end if
+		if object.timer < 96
+			if object.frame > 16
+				object.frame = 13
+			end if
+		end if
+		object.timer++
+		if object.frame > 18
+			object.timer = 0
+			object.animationTimer = 0
+			object.frame = 6
+			object.animation = EGGMANWINDOWANI_IDLE
+		end if
+		DrawSpriteFX(28, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.frame, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case EGGMANWINDOWANI_DEFEATED
+		if object.frame < 19
+			object.frame = 19
+		end if
+		object.animationTimer++
+		if object.animationTimer >= 3
+			object.animationTimer = 0
+			object.frame++
+		end if
+		if object.frame > 24
+			object.frame = 21
+		end if
+		object.timer++
+		if object.timer >= 192
+			object.animationTimer = 0
+			object.animation = EGGMANWINDOWANI_CLOSEWINDOW
+		end if
+		DrawSpriteFX(28, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.frame, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case EGGMANWINDOWANI_CLOSEWINDOW
+		if object.frame > 4
+			object.frame = 4
+		end if
+		object.animationTimer++
+		if object.animationTimer == 2
+			object.animationTimer = 0
+			object.frame--
+			if object.frame == 0
+				object.animation = EGGMANWINDOWANI_WINDOWCLOSED
+			end if
+		end if
+		DrawSpriteFX(28, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.frame, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	end switch
+	CheckEqual(object.animation, EGGMANWINDOWANI_WINDOWCLOSED)
+	temp0 = checkResult
+	CheckEqual(object.animation, EGGMANWINDOWANI_OPENWINDOW)
+	temp0 |= checkResult
+	CheckEqual(object.animation, EGGMANWINDOWANI_CLOSEWINDOW)
+	temp0 |= checkResult
+	if temp0 == false
+		if object.scanFrame < 25
+			object.scanFrame = 25
+		end if
+		object.scanTimer++
+		if object.scanTimer > 2
+			object.scanFrame++
+			object.scanTimer = 0
+		end if
+		if object.scanFrame > 27
+			object.scanFrame = 25
+		end if
+		object.inkEffect = INK_ADD
+		object.alpha = 150
+		DrawSpriteFX(object.scanFrame, FX_INK, object.xpos, object.ypos)
+	end if
+end event
+
+
+event ObjectStartup
+	CheckCurrentStageFolder("DEZ")
+	if checkResult == true
+		if stage.playerListPos != PLAYER_KNUCKLES_A
+			LoadSpriteSheet("DEZ/DEZEggman.gif")
+		else
+			LoadSpriteSheet("DEZ/DEZEggRobo.gif")
+		end if
+
+		// 0 - 4: Turning on TV Frames (played in reverse order for turning off)
+		SpriteFrame(0, 0, 0, 0, 243, 131) // 0
+		SpriteFrame(-24, -16, 48, 32, 243, 131) // 1
+		SpriteFrame(-24, -16, 48, 32, 441, 219) // 2
+		SpriteFrame(-24, -16, 48, 32, 392, 219) // 3
+		SpriteFrame(-24, -16, 48, 32, 343, 219) // 4
+
+		// 5: Normal Frame
+		SpriteFrame(-24, -16, 48, 32, 464, 1) // 5
+
+		// 6 - 10: Laughing Frames
+		SpriteFrame(-24, -16, 48, 32, 40, 1) // 6
+		SpriteFrame(-24, -16, 48, 32, 89, 1) // 7
+		SpriteFrame(-24, -16, 48, 32, 138, 1) // 8
+		SpriteFrame(-24, -16, 48, 32, 187, 1) // 9
+		SpriteFrame(-24, -16, 48, 32, 40, 34) // 10
+
+		// 11 - 18: Stunned Frames
+		SpriteFrame(-24, -16, 48, 32, 40, 1) // 11
+		SpriteFrame(-24, -16, 48, 32, 89, 1) // 12
+		SpriteFrame(-24, -16, 48, 32, 0, 219) // 13
+		SpriteFrame(-24, -16, 48, 32, 49, 219) // 14
+		SpriteFrame(-24, -16, 48, 32, 98, 219) // 15
+		SpriteFrame(-24, -16, 48, 32, 147, 219) // 16
+		SpriteFrame(-24, -16, 48, 32, 89, 1) // 17
+		SpriteFrame(-24, -16, 48, 32, 40, 1) // 18
+
+		// 19 - 20: Toasted Frames
+		SpriteFrame(-24, -16, 48, 32, 40, 1) // 19
+		SpriteFrame(-24, -16, 48, 32, 89, 1) // 20
+		SpriteFrame(-24, -16, 48, 32, 196, 219) // 21
+		SpriteFrame(-24, -16, 48, 32, 245, 219) // 22
+		SpriteFrame(-24, -16, 48, 32, 294, 219) // 23
+		SpriteFrame(-24, -16, 48, 32, 40, 67) // 24
+
+		// 25 - 27: Scanline Frames
+		SpriteFrame(-24, -16, 48, 32, 464, 34) // 25
+		SpriteFrame(-24, -16, 48, 32, 464, 67) // 26
+		SpriteFrame(-24, -16, 48, 32, 406, 54) // 27
+
+		// 28: TV Frame
+		SpriteFrame(-28, -20, 56, 40, 291, 109) // 28
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+
+		// 0 - 3: Opening Window Frames (played in reverse order for closing)
+		SpriteFrame(-16, -12, 32, 24, 645, 114)
+		SpriteFrame(-16, -12, 32, 24, 612, 114)
+		SpriteFrame(-16, -12, 32, 24, 579, 114)
+		SpriteFrame(-16, -12, 32, 24, 546, 114)
+
+		// 4: Normal Frame
+		SpriteFrame(-16, -12, 32, 24, 513, 114)
+
+		// 5 - 6: Laughing Frames
+		SpriteFrame(-16, -12, 32, 24, 678, 114)
+		SpriteFrame(-16, -12, 32, 24, 711, 114)
+
+		// 7: Stunned Frame
+		SpriteFrame(-16, -12, 32, 24, 744, 114)
+	end if
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	CheckCurrentStageFolder("DEZ")
+	if checkResult == true
+		LoadSpriteSheet("DEZ/Objects.gif")
+		SpriteFrame(-16, -12, 32, 24, 133, 114) // peekin'
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-16, -12, 32, 24, 645, 114)
+	end if
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

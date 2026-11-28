@@ -1,0 +1,317 @@
+// ----------------------------------
+// RSDK Project: Sonic 1
+// Script Description: BG Animation Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value1  : object.paletteTimer
+private alias object.value4  : object.deformTimer
+
+private alias object.value5  : object.bgLightDuration
+private alias object.value6  : object.bgLightFrame
+
+private alias object.value7  : object.pinkFlowerDuration
+private alias object.value8  : object.pinkFlowerFrame
+
+private alias object.value9  : object.redFlowerDuration
+private alias object.value10 : object.redFlowerFrame
+
+private alias object.value11 : object.rectFlowerDuration
+private alias object.value12 : object.rectFlowerFrame
+
+private alias object.value13 : object.pointyFlowerDuration
+private alias object.value14 : object.pointyFlowerFrame
+
+private alias object.value15 : object.FlowerBedADuration
+private alias object.value16 : object.FlowerBedAFrame
+
+private alias object.value17 : object.FlowerBedBDuration
+private alias object.value18 : object.FlowerBedBFrame
+
+private alias object.value19 : object.redRectPos
+private alias object.value20 : object.redTrianglePos
+
+// Priority
+public alias 0 : PRIORITY_BOUNDS
+public alias 1 : PRIORITY_ACTIVE
+public alias 2 : PRIORITY_ALWAYS
+public alias 3 : PRIORITY_XBOUNDS
+public alias 4 : PRIORITY_XBOUNDS_DESTROY
+public alias 5 : PRIORITY_INACTIVE
+public alias 6 : PRIORITY_BOUNDS_SMALL
+public alias 7 : PRIORITY_ACTIVE_SMALL
+
+// Ink Effects
+public alias 0 : INK_NONE
+public alias 1 : INK_BLEND
+public alias 2 : INK_ALPHA
+public alias 3 : INK_ADD
+public alias 4 : INK_SUB
+
+// Flip Directions
+public alias 0 : FLIP_NONE
+public alias 1 : FLIP_X
+public alias 2 : FLIP_Y
+public alias 3 : FLIP_XY
+
+
+// ========================
+// Static Values
+// ========================
+
+public value BGAnimation_currentPreview = 0
+
+
+// ========================
+// Tables
+// ========================
+
+private table EHZSetup_bgLightFrameTable
+	508, 24
+	509, 10
+	510, 12
+	511, 24
+	510, 12
+	509, 10
+end table
+
+private table EHZSetup_pinkFlowerFrameTable
+	643, 140
+	644, 5
+	649, 2
+	645, 4
+	646, 3
+	645, 4
+	648, 3
+	649, 2
+	645, 4
+	646, 3
+	647, 4
+	648, 5
+	649, 2
+end table
+
+private table EHZSetup_redFlowerFrameTable
+	656, 160
+	657, 3
+	658, 3
+	659, 5
+	660, 4
+	657, 3
+	661, 5
+	658, 4
+	659, 5
+	660, 4
+	657, 3
+	661, 5
+	657, 4
+end table
+
+private table EHZSetup_rectFlowerFrameTable
+	650, 4
+	651, 4
+	652, 4
+	653, 4
+	654, 4
+	655, 4
+end table
+
+private table EHZSetup_pointyFlowerFrameTable
+	662, 100
+	663, 4
+	662, 4
+	665, 4
+	664, 4
+	663, 4
+	662, 4
+	665, 4
+	664, 4
+	663, 4
+	662, 4
+	665, 4
+end table
+
+private table EHZSetup_FlowerBedAFrameTable
+	670, 14
+	671, 10
+	672, 14
+	673, 10
+end table
+
+private table EHZSetup_FlowerBedBFrameTable
+	674, 14
+	675, 10
+	676, 14
+	677, 10
+end table
+
+private table EHZSetup_deformationTable
+	1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0
+	2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3
+	1, 2, 1, 3, 1, 2, 2, 1, 2, 3, 1, 2, 1, 2, 0, 0
+	2, 0, 3, 2, 2, 3, 2, 2, 1, 3, 0, 0, 1, 0, 1, 3
+end table
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+
+	object.paletteTimer += 32
+	if object.paletteTimer >= 0x100
+		object.paletteTimer -= 0x100
+		rotatePalette(1, 156, 159, true)
+		rotatePalette(2, 156, 159, true)
+	end if
+	SetPaletteFade(0, 1, 2, object.paletteTimer, 156, 159)
+
+	object.deformTimer++
+	if object.deformTimer > 7
+		tileLayer[1].deformationOffset++
+		object.deformTimer = 0
+	end if
+
+	if object.bgLightDuration < 2
+		GetTableValue(temp0, object.bgLightFrame, EHZSetup_bgLightFrameTable)
+
+		Copy16x16Tile(502, temp0)
+		temp0 += 12
+
+		Copy16x16Tile(503, temp0)
+		temp0 += 4
+
+		Copy16x16Tile(504, temp0)
+		object.bgLightFrame++
+		
+		GetTableValue(object.bgLightDuration, object.bgLightFrame, EHZSetup_bgLightFrameTable)
+		object.bgLightFrame++
+
+		object.bgLightFrame %= 12
+	else
+		object.bgLightDuration--
+	end if
+
+	if object.pinkFlowerDuration < 2
+		GetTableValue(temp0, object.pinkFlowerFrame, EHZSetup_pinkFlowerFrameTable)
+
+		Copy16x16Tile(764, temp0)
+		object.pinkFlowerFrame++
+
+		GetTableValue(object.pinkFlowerDuration, object.pinkFlowerFrame, EHZSetup_pinkFlowerFrameTable)
+		object.pinkFlowerFrame++
+
+		object.pinkFlowerFrame %= 26
+	else
+		object.pinkFlowerDuration--
+	end if
+
+	if object.redFlowerDuration < 2
+		GetTableValue(temp0, object.redFlowerFrame, EHZSetup_redFlowerFrameTable)
+
+		Copy16x16Tile(765, temp0)
+		object.redFlowerFrame++
+
+		GetTableValue(object.redFlowerDuration, object.redFlowerFrame, EHZSetup_redFlowerFrameTable)
+		object.redFlowerFrame++
+
+		object.redFlowerFrame %= 26
+	else
+		object.redFlowerDuration--
+	end if
+
+	if object.rectFlowerDuration < 2
+		GetTableValue(temp0, object.rectFlowerFrame, EHZSetup_rectFlowerFrameTable)
+
+		Copy16x16Tile(766, temp0)
+		object.rectFlowerFrame++
+
+		GetTableValue(object.rectFlowerDuration, object.rectFlowerFrame, EHZSetup_rectFlowerFrameTable)
+		object.rectFlowerFrame++
+
+		object.rectFlowerFrame %= 12
+	else
+		object.rectFlowerDuration--
+	end if
+
+	if object.pointyFlowerDuration < 2
+		GetTableValue(temp0, object.pointyFlowerFrame, EHZSetup_pointyFlowerFrameTable)
+
+		Copy16x16Tile(767, temp0)
+		object.pointyFlowerFrame++
+
+		GetTableValue(object.pointyFlowerDuration, object.pointyFlowerFrame, EHZSetup_pointyFlowerFrameTable)
+		object.pointyFlowerFrame++
+
+		object.pointyFlowerFrame %= 24
+	else
+		object.pointyFlowerDuration--
+	end if
+
+	if object.FlowerBedADuration < 2
+		GetTableValue(temp0, object.FlowerBedAFrame, EHZSetup_FlowerBedAFrameTable)
+
+		Copy16x16Tile(93, temp0)
+		object.FlowerBedAFrame++
+
+		GetTableValue(object.FlowerBedADuration, object.FlowerBedAFrame, EHZSetup_FlowerBedAFrameTable)
+		object.FlowerBedAFrame++
+
+		object.FlowerBedAFrame %= 8
+	else
+		object.FlowerBedADuration--
+	end if
+
+	if object.FlowerBedBDuration < 2
+		GetTableValue(temp0, object.FlowerBedBFrame, EHZSetup_FlowerBedBFrameTable)
+
+		Copy16x16Tile(94, temp0)
+		object.FlowerBedBFrame++
+
+		GetTableValue(object.FlowerBedBDuration, object.FlowerBedBFrame, EHZSetup_FlowerBedBFrameTable)
+		object.FlowerBedBFrame++
+
+		object.FlowerBedBFrame %= 8
+	else
+		object.FlowerBedBDuration--
+	end if
+end event
+
+
+event ObjectDraw
+	if object.propertyValue == 0
+		object.drawOrder = 3
+		DrawSpriteScreenXY(0, 0, 0)
+		temp4 = object.redTrianglePos
+		temp4 &= 31
+		temp4 >>= 1
+		object.redTrianglePos++
+		temp4 -= 32
+		while temp4 < screen.ysize // Keep going until we're past the bottom of the screen
+			DrawSpriteScreenXY(2, object.redRectPos, temp4)
+			temp4 += 32 // (Size of triangle sprite)
+		loop
+	else
+		object.drawOrder = 5
+		DrawSpriteScreenXY(1, 0, 140)
+	end if
+
+
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("Settings/BG.gif")
+	SpriteFrame(0, 0, 178, 256, 0, 0)
+	SpriteFrame(0, 0, 178, 140, 0, 140)
+	SpriteFrame(178, 0, 10, 256, 178, 0)
+
+	CopyPalette(0, 128, 1, 128, 80)
+	CopyPalette(0, 128, 2, 128, 80)
+	RotatePalette(1, 156, 159, false)
+end event

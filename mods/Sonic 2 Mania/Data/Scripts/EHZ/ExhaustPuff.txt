@@ -1,0 +1,98 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Exhaust Puff Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0 : object.timer
+
+
+// ========================
+// Tables
+// ========================
+
+private table ExhaustPuff_frameTable
+	1, 1, 2, 2, 2, 3
+end table
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.ypos += object.yvel
+
+	object.timer++
+	if object.timer > 1
+		object.frame++
+		object.timer = 0
+	end if
+	if object.frame == 9
+		object.type = TypeName[Blank Object]
+	end if
+	if object.timer > 11
+		object.timer = 0
+	end if
+end event
+
+
+event ObjectDraw
+	DrawSprite(object.frame)
+end event
+
+
+event ObjectStartup
+	CheckCurrentStageFolder("EHZ")
+	if checkResult == true
+		if stage.playerListPos != PLAYER_KNUCKLES_A
+			LoadSpriteSheet("Global/Eggman.gif")
+		else
+			LoadSpriteSheet("Global/EggRobo.gif")
+		end if
+
+		SpriteFrame(-2, -2, 4, 3, 279, 104)
+		SpriteFrame(-2, -2, 4, 4, 284, 103)
+		SpriteFrame(-3, -4, 7, 8, 289, 103)
+		SpriteFrame(-5, -6, 10, 11, 279, 108)
+		SpriteFrame(-4, -7, 11, 11, 279, 120)
+		SpriteFrame(-4, -7, 9, 11, 279, 132)
+		SpriteFrame(-4, -4, 10, 7, 279, 144)
+		SpriteFrame(-4, -4, 9, 7, 279, 152)
+		SpriteFrame(0, 0, 0, 0, 279, 152)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(0, 0, 1, 1, 100, 81)
+		SpriteFrame(-2, -2, 4, 4, 100, 81)
+		SpriteFrame(-4, -4, 8, 8, 105, 81)
+		SpriteFrame(-4, -4, 8, 8, 114, 81)
+	end if
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	CheckCurrentStageFolder("EHZ")
+	if checkResult == true
+		LoadSpriteSheet("EHZ/Objects.gif")
+		SpriteFrame(-4, -4, 8, 8, 49, 18)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-4, -4, 8, 8, 105, 81)
+	end if
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

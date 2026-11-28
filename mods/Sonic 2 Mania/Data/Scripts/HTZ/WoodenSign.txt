@@ -1,0 +1,55 @@
+// ----------------------------------
+// RSDK Project: Sonic 1
+// Script Description: Roof Cover Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Events
+// ========================
+
+event ObjectDraw
+	DrawSprite(object.propertyValue)
+	if object.propertyValue >= 4
+		object.propertyValue = 4
+	end if
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("HTZ/Objects.gif")
+	SpriteFrame(-17, -20, 33, 40, 23, 216)
+	SpriteFrame(-11, -20, 21, 40, 1, 216)
+	SpriteFrame(-17, -20, 33, 40, 22, 176)
+	SpriteFrame(-11, -20, 21, 40, 0, 176)
+	SpriteFrame(-17, -20, 33, 40, 1, 136)
+
+	foreach (TypeName[Wooden Sign], arrayPos0, ALL_ENTITIES)
+		object[arrayPos0].drawOrder = 3
+	next
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(object.propertyValue)
+	if object.propertyValue >= 4
+		object.propertyValue = 4
+	end if
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("HTZ/Objects.gif")
+	SpriteFrame(-17, -20, 33, 40, 23, 216)
+	SpriteFrame(-11, -20, 21, 40, 1, 216)
+	SpriteFrame(-17, -20, 33, 40, 22, 176)
+	SpriteFrame(-11, -20, 21, 40, 0, 176)
+	SpriteFrame(-17, -20, 33, 40, 1, 136)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "frameID")
+end event

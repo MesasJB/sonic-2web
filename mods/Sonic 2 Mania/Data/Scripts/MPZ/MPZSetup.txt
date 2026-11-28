@@ -1,0 +1,577 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: MPZ Setup Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0  : object.paletteTimer
+private alias object.value2  : object.cylinder1TileFrame
+private alias object.value3  : object.cylinder2TileFrame
+private alias object.value4  : object.bgPiston1TileFrame
+private alias object.value5  : object.bgPiston2TileFrame
+private alias object.value6  : object.lavaTileFrame
+private alias object.value7  : object.bgPistonTileDuration
+private alias object.value8  : object.bgPistonTileAnimID
+private alias object.value9  : object.lavaTileDuration
+private alias object.value10 : object.palCycle1Timer
+private alias object.value11 : object.palCycle1Index
+private alias object.value12 : object.palCycle2Timer
+private alias object.value13 : object.palCycle2Index
+private alias object.value14 : object.lavaAnimTimer
+private alias object.value15 : object.lavaAniTileID
+private alias object.value16 : object.palCycle3Timer
+private alias object.value17 : object.palCycle3Index
+private alias object.value18 : object.lavaFlowAnimTimer
+private alias object.value19 : object.lavaFlowFrame
+
+// Universal MPZ Object Aliases
+// (As in, all objects in MPZ use their value31 like this)
+private alias object.value31 : object.wrapOffset.y
+
+// Player Aliases
+private alias object.state : player.state
+private alias object.xpos : player.xpos
+private alias object.ypos : player.ypos
+
+// Tracks
+private alias 0 : TRACK_STAGE
+private alias 1 : TRACK_ACTFINISH
+private alias 2 : TRACK_INVINCIBLE
+private alias 3 : TRACK_CONTINUE
+private alias 4 : TRACK_BOSS
+private alias 5 : TRACK_GAMEOVER
+private alias 6 : TRACK_DROWNING
+private alias 7 : TRACK_SUPER
+
+// Reserved Object Slots Aliases
+private alias 10 : SLOT_ZONESETUP
+private alias 25 : SLOT_MUSICEVENT_CHANGE
+private alias 26 : SLOT_MUSICEVENT_BOSS
+
+// Tile Flag Aliases
+private alias 1 : TILE_LAVA
+
+// Tile Info ID Aliases
+private alias 8 : TILEINFO_ANGLEB
+
+// Music Events
+private alias 2 : MUSICEVENT_TRANSITION
+
+private alias 0 : MUSICEVENT_FLAG_NOCHANGE
+private alias 1 : MUSICEVENT_FLAG_SPEEDUP
+private alias 2 : MUSICEVENT_FLAG_SLOWDOWN
+
+// Music Loops
+private alias 309378 : MUSIC_LOOP_MPZ
+private alias 247394 : MUSIC_LOOP_MPZ_F
+
+private alias 38679  : MUSIC_LOOP_INV
+private alias 30897  : MUSIC_LOOP_INV_F
+
+// Achievement Aliases
+private alias 9 : ACHIEVEMENT_MPZMASTER
+
+
+// ========================
+// Function Declarations
+// ========================
+
+reserve function MPZSetup_SpeedUpMusic
+reserve function MPZSetup_SlowDownMusic
+
+
+// ========================
+// Static Values
+// ========================
+
+private value MPZSetup_prevStageWrap 		= 0
+public value MPZSetup_cogFrame 				= 0
+public value MPZSetup_cogTimer 				= 0
+private value MPZSetup_checkedAchievement 	= 0
+private value MPZSetup_playerWasHit 		= 0
+private value MPZSetup_unused1 				= 0 // As the name suggests, it is not used
+private value MPZSetup_unused2 				= 0 // As the name suggests, it is not used
+
+
+// ========================
+// Tables
+// ========================
+
+private table MPZSetup_palCycle1
+	0x005c38, 0x008038, 0x009c30, 0x50b400, 0x84d40c
+	0x000000, 0x000000, 0x000000, 0x000000, 0x000000
+	0xa84008, 0xc47404, 0xf0b000, 0xf0d038, 0xf0e880
+	0x000000, 0x000000, 0x000000, 0x000000, 0x000000
+	0x6c0000, 0x900010, 0xb71900, 0xe00000, 0xe09060
+	0x000000, 0x000000, 0x000000, 0x000000, 0x000000
+	0x480050, 0x840088, 0xc000c0, 0xe000e0, 0xe478d8
+	0x000000, 0x000000, 0x000000, 0x000000, 0x000000
+	0x142c98, 0x1848d0, 0x3890f0, 0x50b0f0, 0x90d8f0
+	0x000000, 0x000000, 0x000000, 0x000000, 0x000000
+end table
+
+private table MPZSetup_palCycle2
+	0x600000, 0x800000, 0xA00000
+	0xC00000, 0xA00000, 0x800000
+end table
+
+private table MPZSetup_palCycle3
+	0x6C0C08, 0x900000, 0xC00000, 0xE00000, 0xFC2800, 0xF45000, 0xFC9800, 0xF0D038
+	0xE00000, 0xF02000, 0xF85000, 0xF87408, 0xF89410, 0xF8CC18, 0xF0F000, 0xFFFF8C
+end table
+
+private table MPZSetup_laveFrameTable
+	590, 591, 591, 593, 594, 595
+	596, 597, 598, 599, 600, 601
+	602, 603, 604, 605, 606, 607
+end table
+// ========================
+// Function Definitions
+// ========================
+
+private function MPZSetup_SpeedUpMusic
+	CheckEqual(object[SLOT_MUSICEVENT_CHANGE].type, TypeName[Music Event])
+	temp0 = checkResult
+	CheckEqual(object[SLOT_MUSICEVENT_CHANGE].propertyValue, MUSICEVENT_TRANSITION)
+	temp0 &= checkResult
+	CheckEqual(stage.musicFlag, MUSICEVENT_FLAG_NOCHANGE)
+	temp0 &= checkResult
+	if temp0 == false
+		switch music.currentTrack
+		case TRACK_STAGE
+			SetMusicTrack("Invincibility_F.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV_F)
+			SwapMusicTrack("Metropolis_F.ogg", TRACK_STAGE, MUSIC_LOOP_MPZ_F, 8000)
+			break
+
+		case TRACK_INVINCIBLE
+			SetMusicTrack("Metropolis_F.ogg", TRACK_STAGE, MUSIC_LOOP_MPZ_F)
+			SwapMusicTrack("Invincibility_F.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV_F, 8000)
+			break
+
+		case TRACK_BOSS
+		case TRACK_GAMEOVER
+		case TRACK_SUPER
+			SetMusicTrack("Metropolis_F.ogg", TRACK_STAGE, MUSIC_LOOP_MPZ_F)
+			SetMusicTrack("Invincibility_F.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV_F)
+			break
+			
+		end switch
+	else
+		stage.musicFlag = MUSICEVENT_FLAG_SPEEDUP
+	end if
+end function
+
+
+private function MPZSetup_SlowDownMusic
+	CheckEqual(object[SLOT_MUSICEVENT_CHANGE].type, TypeName[Music Event])
+	temp0 = checkResult
+	CheckEqual(object[SLOT_MUSICEVENT_CHANGE].propertyValue, MUSICEVENT_TRANSITION)
+	temp0 &= checkResult
+	CheckEqual(stage.musicFlag, MUSICEVENT_FLAG_NOCHANGE)
+	temp0 &= checkResult
+	if temp0 == false
+		switch music.currentTrack
+		case TRACK_STAGE
+			SetMusicTrack("Invincibility.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV)
+			SwapMusicTrack("Metropolis.ogg", TRACK_STAGE, MUSIC_LOOP_MPZ, 12500)
+			break
+
+		case TRACK_INVINCIBLE
+			SetMusicTrack("Metropolis.ogg", TRACK_STAGE, MUSIC_LOOP_MPZ)
+			SwapMusicTrack("Invincibility.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV, 12500)
+			break
+
+		case TRACK_BOSS
+		case TRACK_GAMEOVER
+		case TRACK_SUPER
+			SetMusicTrack("Metropolis.ogg", TRACK_STAGE, MUSIC_LOOP_MPZ)
+			SetMusicTrack("Invincibility.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV)
+			break
+			
+		end switch
+	else
+		stage.musicFlag = MUSICEVENT_FLAG_SLOWDOWN
+	end if
+end function
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.paletteTimer += 128
+	if object.paletteTimer >= 0x100
+		object.paletteTimer -= 0x100
+		RotatePalette(1, 204, 207, true)
+		RotatePalette(1, 220, 223, true)
+		RotatePalette(2, 204, 207, true)
+		RotatePalette(2, 220, 223, true)
+	end if
+
+	SetPaletteFade(0, 1, 2, object.paletteTimer, 203, 208)
+	SetPaletteFade(0, 1, 2, object.paletteTimer, 219, 224)
+
+	object.palCycle1Timer += 26
+	if object.palCycle1Timer >= 0x100
+		object.palCycle1Timer -= 0x100
+		object.palCycle1Index += 5
+
+		if object.palCycle1Index >= 50
+			object.palCycle1Index = 0
+		end if
+
+		temp1 = object.palCycle1Index
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(1, 209, temp0)
+
+		temp1++
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(1, 210, temp0)
+
+		temp1++
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(1, 211, temp0)
+
+		temp1++
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(1, 212, temp0)
+
+		temp1++
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(1, 213, temp0)
+
+		temp1 = object.palCycle1Index
+		temp1 += 5
+
+		if temp1 >= 50
+			temp1 = 0
+		end if
+		
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(2, 209, temp0)
+
+		temp1++
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(2, 210, temp0)
+
+		temp1++
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(2, 211, temp0)
+
+		temp1++
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(2, 212, temp0)
+
+		temp1++
+		GetTableValue(temp0, temp1, MPZSetup_palCycle1)
+		SetPaletteEntry(2, 213, temp0)
+	end if
+
+	SetPaletteFade(0, 1, 2, object.palCycle1Timer, 209, 213)
+
+	object.palCycle3Timer += 8
+	if object.palCycle3Timer >= 0x100
+		object.palCycle3Timer -= 0x100
+		object.palCycle3Index += 8
+		if object.palCycle3Index >= 16
+			object.palCycle3Index = 0
+		end if
+
+		temp1 = 167
+		temp2 = object.palCycle3Index
+		while temp1 <= 174
+			GetTableValue(temp0, temp2, MPZSetup_palCycle3)
+			SetPaletteEntry(1, temp1, temp0)
+			temp1++
+			temp2++
+		loop
+
+		temp1 = 167
+		temp2 = object.palCycle3Index
+		temp2 += 8
+		if temp2 >= 16
+			temp2 = 0
+		end if
+
+		while temp1 <= 174
+			GetTableValue(temp0, temp2, MPZSetup_palCycle3)
+			SetPaletteEntry(2, temp1, temp0)
+			temp1++
+			temp2++
+		loop
+	end if
+
+	SetPaletteFade(0, 1, 2, object.palCycle3Timer, 167, 174)
+
+	// Cylinder Animations (Interactable)
+	temp0 = 760
+	while temp0 <= 767
+		Copy16x16Tile(temp0, object.cylinder1TileFrame)
+		object.cylinder1TileFrame++
+		temp0++
+	loop
+
+	if object.cylinder1TileFrame == 832
+		object.cylinder1TileFrame = 768
+	end if
+
+	// Cylinder Animations (BG)
+	temp0 = 744
+	while temp0 <= 751
+		Copy16x16Tile(temp0, object.cylinder2TileFrame)
+		object.cylinder2TileFrame++
+		temp0++
+	loop
+
+	if object.cylinder2TileFrame == 896
+		object.cylinder2TileFrame = 832
+	end if
+
+	// Lava Surface Animations
+	object.lavaFlowAnimTimer++
+	if object.lavaFlowAnimTimer > 7
+		object.lavaFlowFrame += 2
+		object.lavaFlowAnimTimer = 0
+	end if
+	object.lavaFlowFrame %= 12
+	object.lavaAniTileID = object.lavaFlowFrame
+
+	object.lavaAniTileID += 908
+
+	Copy16x16Tile(756, object.lavaAniTileID)
+
+	object.lavaAniTileID++
+	Copy16x16Tile(757, object.lavaAniTileID)
+
+	if object.bgPistonTileDuration < 2
+		temp0 = 753
+		while temp0 <= 755
+			Copy16x16Tile(temp0, object.bgPiston1TileFrame)
+			object.bgPiston1TileFrame++
+			temp0++
+		loop
+
+		if object.bgPiston1TileFrame == 565
+			object.bgPiston1TileFrame = 535
+		end if
+		
+		Copy16x16Tile(742, object.bgPiston2TileFrame)
+		object.bgPiston2TileFrame++
+
+		Copy16x16Tile(743, object.bgPiston2TileFrame)
+		object.bgPiston2TileFrame++
+
+		Copy16x16Tile(752, object.bgPiston2TileFrame)
+		object.bgPiston2TileFrame++
+
+		if object.bgPiston2TileFrame == 565
+			object.bgPiston2TileFrame = 535
+		end if
+
+		if object.bgPistonTileAnimID == 0
+			object.bgPistonTileDuration = 5
+		else
+			object.bgPistonTileDuration = 2
+		end if
+		object.bgPistonTileAnimID ^= 1
+	else
+		object.bgPistonTileDuration--
+	end if
+
+	object.angle++
+	object.angle &= 0xFF
+	Sin(object.lavaTileFrame, object.angle)
+
+	object.lavaTileFrame *= 80
+
+	object.lavaTileFrame /= 512
+	temp0 = object.lavaTileFrame
+	temp0 %= 6
+	object.lavaTileFrame -= temp0
+	object.lavaTileFrame += 590
+	temp3 = 582
+	while temp3 <= 587
+		Copy16x16Tile(temp3, object.lavaTileFrame)
+		temp3++
+		object.lavaTileFrame++
+	loop
+
+	// Cycle through all players
+	foreach (GROUP_PLAYERS, currentPlayer, ACTIVE_ENTITIES)
+		// Check if the player is on lava
+		temp1 = player[currentPlayer].xpos
+		temp1 >>= 16
+
+		temp2 = player[currentPlayer].ypos
+		temp2 >>= 16
+
+		temp2 += 4
+
+		// First bit is set for lava tiles
+		Get16x16TileInfo(temp0, temp1, temp2, TILEINFO_ANGLEB)
+		temp0 &= TILE_LAVA
+
+		if temp0 == TILE_LAVA
+			CallFunction(Player_FireHit)
+		end if
+	next
+
+	MPZSetup_cogFrame += MPZSetup_cogTimer
+	MPZSetup_cogFrame &= 3
+	
+	if player[0].ypos >= 0x8F00000
+		temp1 = player[0].ypos
+		currentPlayer = 0
+		while currentPlayer < playerCount
+			temp0 = player[currentPlayer].ypos
+			temp0 -= temp1
+			Abs(temp0)
+			if temp0 < 0x8C0000
+				player[currentPlayer].ypos -= 0x8000000
+			end if
+			currentPlayer++
+		loop
+
+		if camera[0].ypos >= 0x800
+			camera[0].ypos -= 0x800
+			screen.yoffset -= 0x800
+		end if
+	end if
+
+	if player[0].ypos <= 0x900000
+		temp1 = player[0].ypos
+		currentPlayer = 0
+		while currentPlayer < playerCount
+			temp0 = player[currentPlayer].ypos
+			temp0 -= temp1
+			Abs(temp0)
+			if temp0 < 0x8C0000
+				player[currentPlayer].ypos += 0x8000000
+			end if
+			currentPlayer++
+		loop
+		
+		if camera[0].ypos <= 384
+			camera[0].ypos += 0x800
+			screen.yoffset += 0x800
+		end if
+	end if
+
+	// Stage Wrap (Bottom)
+	if camera[0].ypos >= 1552
+		if MPZSetup_prevStageWrap == 0
+			MPZSetup_prevStageWrap = 1
+			arrayPos0 = 0x20
+			while arrayPos0 < 0x4A0
+				if object[arrayPos0].ypos <= 0x2800000
+					object[arrayPos0].ypos += 0x8000000
+					object[arrayPos0].wrapOffset.y += 0x8000000
+				end if
+				arrayPos0++
+			loop
+		end if
+	end if
+
+	// Stage Wrap (Top)
+	if camera[0].ypos <= 640
+		if MPZSetup_prevStageWrap == 1
+			MPZSetup_prevStageWrap = 0
+			arrayPos0 = 32
+			while arrayPos0 < 0x4A0
+				if object[arrayPos0].ypos >= 0x6800000
+					object[arrayPos0].ypos -= 0x8000000
+					object[arrayPos0].wrapOffset.y -= 0x8000000
+				end if
+				arrayPos0++
+			loop
+		end if
+	end if
+
+	if player[0].state == Player_State_Hurt
+		// The player has been hurt, the achievment is unobtainable now
+		MPZSetup_playerWasHit = true
+	end if
+
+	if MPZSetup_checkedAchievement == false
+		if stage.debugMode == false
+			if object[30].type == TypeName[Act Finish]
+				MPZSetup_checkedAchievement = true
+
+				if MPZSetup_playerWasHit == false
+					// Grant the "Metropolis Master" Achieve, since the player made it though without getting hit even once
+					CallNativeFunction2(SetAchievement, ACHIEVEMENT_MPZMASTER, 100)
+				end if
+			end if
+		end if
+	end if
+end event
+
+
+event ObjectStartup
+	SetMusicTrack("Metropolis.ogg", TRACK_STAGE, 309378)
+	SpeedUpMusic 	= MPZSetup_SpeedUpMusic
+	SlowDownMusic 	= MPZSetup_SlowDownMusic
+
+	animalType1 = TypeName[Locky]
+	animalType2 = TypeName[Wocky]
+
+	switch options.encoreGraphics
+	case 0 
+		LoadPalette("MPZBase.act", 0, 128, 128, 255)
+		break
+	case 1 
+		LoadPalette("MPZEncore.act", 0, 128, 128, 255)
+		break
+	case 2
+		LoadPalette("MPZAtmospheric.act", 0, 128, 128, 255)
+		break
+	end switch
+
+	// Reset the color used for the boss flash
+	SetPaletteEntry(0, 86, 0x000000)
+
+	CopyPalette(0, 128, 1, 128, 128)
+	CopyPalette(0, 128, 2, 128, 128)
+
+	RotatePalette(1, 204, 207, false)
+	RotatePalette(1, 220, 223, false)
+
+
+	object[SLOT_ZONESETUP].type 				= TypeName[MPZ Setup]
+	object[SLOT_ZONESETUP].priority 			= 1
+	object[SLOT_ZONESETUP].cylinder1TileFrame 	= 768
+	object[SLOT_ZONESETUP].cylinder2TileFrame 	= 832
+	object[SLOT_ZONESETUP].bgPiston1TileFrame 	= 535
+	object[SLOT_ZONESETUP].bgPiston2TileFrame 	= 547
+	object[SLOT_ZONESETUP].lavaTileFrame 		= 908
+
+	MPZSetup_prevStageWrap 		= 0
+	MPZSetup_cogFrame 			= 0
+	MPZSetup_cogTimer 			= 0
+	MPZSetup_checkedAchievement = false
+	if starPostID == 0
+		MPZSetup_playerWasHit 	= false
+	end if
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("Global/Display.gif")
+	SpriteFrame(-16, -16, 32, 32, 1, 143)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

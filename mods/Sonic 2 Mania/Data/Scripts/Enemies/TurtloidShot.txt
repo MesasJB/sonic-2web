@@ -1,0 +1,83 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Turtloid Shot Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.xpos += object.xvel
+	object.ypos += object.yvel
+
+	foreach (GROUP_PLAYERS, currentPlayer, ACTIVE_ENTITIES)
+		BoxCollisionTest(C_TOUCH, object.entityPos, -4, -4, 4, 4, currentPlayer, C_BOX, C_BOX, C_BOX, C_BOX)
+		if checkResult == true
+			CallFunction(Player_ProjectileHit)
+		end if
+	next
+
+	object.animationTimer++
+	if object.animationTimer > 2
+		object.frame++
+		object.animationTimer = 0
+	end if
+	if object.frame > 5
+		object.frame = 0
+	end if
+
+	if object.outOfBounds == true
+		object.type = TypeName[Blank Object]
+	end if
+end event
+
+
+event ObjectDraw
+	DrawSpriteFX(object.frame, FX_FLIP, object.xpos, object.ypos)
+end event
+
+
+event ObjectStartup
+	CheckCurrentStageFolder("SCZ")
+	if checkResult == true
+		LoadSpriteSheet("SCZ/Objects.gif")
+		SpriteFrame(-4, -4, 8, 8, 0, 97)
+		SpriteFrame(-4, -4, 8, 8, 0, 115)
+		SpriteFrame(-4, -4, 8, 8, 504, 176)
+		SpriteFrame(-4, -4, 8, 8, 0, 106)
+		SpriteFrame(-4, -4, 8, 8, 0, 124)
+		SpriteFrame(-4, -4, 8, 8, 504, 185)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-3, -3, 6, 6, 220, 29)
+		SpriteFrame(-3, -3, 6, 6, 227, 29)
+	end if
+end event
+
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	CheckCurrentStageFolder("SCZ")
+	if checkResult == true
+		LoadSpriteSheet("SCZ/Objects.gif")
+		SpriteFrame(-4, -4, 8, 8, 485, 176)
+		SpriteFrame(-4, -4, 8, 8, 494, 176)
+		SpriteFrame(-4, -4, 8, 8, 503, 176)
+		SpriteFrame(-4, -4, 8, 8, 485, 185)
+		SpriteFrame(-4, -4, 8, 8, 494, 185)
+		SpriteFrame(-4, -4, 8, 8, 503, 185)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-3, -3, 6, 6, 220, 29)
+		SpriteFrame(-3, -3, 6, 6, 227, 29)
+	end if
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

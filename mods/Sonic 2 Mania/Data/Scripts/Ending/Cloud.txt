@@ -1,0 +1,78 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Cloud Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.xvel = EndingSetup_scrollVelocity.x
+	object.xvel *= object.drawOrder
+	object.xpos += object.xvel
+
+	object.yvel = EndingSetup_scrollVelocity.y
+	object.yvel *= object.drawOrder
+	object.ypos += object.yvel
+end event
+
+
+event ObjectDraw
+	DrawSprite(object.frame)
+end event
+
+
+event ObjectStartup
+	switch stage.playerListPos
+	case PLAYER_SONIC_A
+		LoadSpriteSheet("Ending/Objects.gif")
+		break
+
+	case PLAYER_TAILS_A
+		LoadSpriteSheet("Ending/ObjectsT.gif")
+		break
+
+	case PLAYER_KNUCKLES_A
+		LoadSpriteSheet("Ending/ObjectsK.gif")
+		break
+
+	case PLAYER_MIGHTY_A
+		LoadSpriteSheet("Ending/ObjectsM.gif")
+		break
+
+	case PLAYER_RAY_A
+		LoadSpriteSheet("Ending/ObjectsR.gif")
+		break
+
+#platform: USE_ORIGINS
+	case PLAYER_AMY_A
+		LoadSpriteSheet("Ending/ObjectsA.gif")
+		break
+#endplatform
+	end switch
+
+	// Cloud Frames
+	SpriteFrame(-8, -4, 16, 8, 446, 478)
+	SpriteFrame(-24, -4, 48, 8, 397, 478)
+	SpriteFrame(-40, -4, 79, 8, 397, 469)
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("Ending/Objects.gif")
+	SpriteFrame(-40, -4, 79, 8, 306, 156) // Using biggest cloud as preview frame
+
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

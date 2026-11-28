@@ -1,0 +1,95 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Lose Ring Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0 : object.timer
+private alias object.value1 : object.gravityStrength
+
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.yvel += object.gravityStrength
+
+	object.xpos += object.xvel
+	object.ypos += object.yvel
+
+	if object.scale < 0x200
+		object.scale += 0x10
+	end if
+
+	object.animationTimer += object.animationSpeed
+	if object.animationTimer >= 0x100
+		object.animationTimer -= 0x100
+		object.frame++
+		if object.frame == 16
+			object.frame = 0
+		end if
+	end if
+
+	if object.timer < 90
+		object.timer++
+	else
+		object.type = TypeName[Blank Object]
+	end if
+end event
+
+
+event ObjectDraw
+	temp0 = object.xpos
+	temp0 >>= 16
+	temp0 += screen.xcenter
+
+	temp1 = object.ypos
+	temp1 >>= 16
+	
+	DrawSpriteScreenFX(object.frame, FX_SCALE, temp0, temp1)
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("Special/Objects.gif")
+	SpriteFrame(-16, -16, 32, 32, 125, 443) 	// Ring Frame 1 - #0
+	SpriteFrame(-16, -16, 32, 32, 158, 443) 	// Ring Frame 2 - #1
+	SpriteFrame(-16, -16, 32, 32, 191, 443)	// Ring Frame 3 - #2
+	SpriteFrame(-16, -16, 32, 32, 224, 443)	// Ring Frame 4 - #3
+	SpriteFrame(-16, -16, 32, 32, 257, 443)	// Ring Frame 5 - #4
+	SpriteFrame(-16, -16, 32, 32, 290, 443)	// Ring Frame 6 - #5
+	SpriteFrame(-16, -16, 32, 32, 323, 443) 	// Ring Frame 7 - #6
+	SpriteFrame(-16, -16, 32, 32, 356, 443)	// Ring Frame 8 - #7
+	SpriteFrame(-16, -16, 32, 32, 389, 443)	// Ring Frame 8 - #7
+	SpriteFrame(-16, -16, 32, 32, 422, 443)	// Ring Frame 8 - #7
+	SpriteFrame(-16, -16, 32, 32, 455, 443)	// Ring Frame 8 - #7
+	SpriteFrame(-16, -16, 32, 32, 125, 476) 	// Ring Frame 1 - #0
+	SpriteFrame(-16, -16, 32, 32, 158, 476) 	// Ring Frame 2 - #1
+	SpriteFrame(-16, -16, 32, 32, 191, 476)	// Ring Frame 3 - #2
+	SpriteFrame(-16, -16, 32, 32, 224, 476)	// Ring Frame 4 - #3
+	SpriteFrame(-16, -16, 32, 32, 257, 476)	// Ring Frame 5 - #4
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("Special/Objects.gif")
+	SpriteFrame(-8, -8, 16, 16, 233, 0)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

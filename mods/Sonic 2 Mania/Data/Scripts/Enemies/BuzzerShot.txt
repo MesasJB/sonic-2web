@@ -1,0 +1,81 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Buzzer Shot Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.xpos += object.xvel
+	object.ypos += object.yvel
+
+	temp0 = screen.xcenter
+	temp0 += 32
+	temp1 = screen.ycenter
+	temp1 += 32
+	CheckCameraProximity(object.ixpos, object.iypos, temp0, temp1)
+	if checkResult == false
+		object.type = TypeName[Blank Object]
+	end if
+	
+	foreach (GROUP_PLAYERS, currentPlayer, ACTIVE_ENTITIES)
+		BoxCollisionTest(C_TOUCH, object.entityPos, -8, -8, 8, 8, currentPlayer, C_BOX, C_BOX, C_BOX, C_BOX)
+		if checkResult == true
+			CallFunction(Player_ProjectileHit)
+		end if
+	next
+	object.animationTimer++
+	if object.animationTimer > 1
+		object.frame++
+		object.animationTimer = 0
+	end if
+	if object.frame > 1
+		object.frame = 0
+	end if
+end event
+
+
+event ObjectDraw
+	DrawSpriteFX(object.frame, FX_FLIP, object.xpos, object.ypos)
+end event
+
+
+event ObjectStartup
+	CheckCurrentStageFolder("EHZ")
+	if checkResult == true
+		LoadSpriteSheet("EHZ/Objects.gif")
+		SpriteFrame(-12, -3, 8, 8, 71, 68)
+		SpriteFrame(-12, -3, 8, 8, 71, 77)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-12, -3, 8, 8, 66, 302)
+		SpriteFrame(-12, -3, 8, 8, 75, 302)
+	end if
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	CheckCurrentStageFolder("EHZ")
+	if checkResult == true
+		LoadSpriteSheet("EHZ/Objects.gif")
+		SpriteFrame(-12, -3, 8, 8, 71, 68)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-12, -3, 8, 10, 66, 302)
+	end if
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

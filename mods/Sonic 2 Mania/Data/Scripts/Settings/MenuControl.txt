@@ -1,0 +1,575 @@
+// ----------------------------------
+// RSDK Project: Sonic 1
+// Script Description: Menu Control Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0 : object.timer
+private alias object.value1 : object.scrollDelayUp
+private alias object.value2 : object.scrollDelayDown
+private alias object.value3 : object.currentSelection
+private alias object.value4 : object.soundTestCooldown
+
+// States
+private alias 0 : MENUCONTROL_INIT
+private alias 1 : MENUCONTROL_FADEIN
+private alias 2 : MENUCONTROL_SELECTING
+private alias 3 : MENUCONTROL_LOADLEVEL
+private alias 4 : MENUCONTROL_LOADSPECIAL
+
+// The maximum number of selections available
+private alias 4 : MAX_SELECTION_COUNT
+
+// Aliases for the settings
+private alias 0 : SETTING_MOVESET
+private alias 1 : SETTING_ITEMS
+private alias 2 : SETTING_GRAPHICS
+private alias 3 : SETTING_PLAYERPALETTE
+private alias 4 : SETTING_HUDSTYLE
+
+private alias 71 : ENTRY_SOUNDTEST
+
+// Moveset Aliases
+private alias 0 : MOVESET_S2
+private alias 1 : MOVESET_MANIA
+private alias 2 : MOVESET_MANIA_S3
+
+// Shield Type Aliases
+private alias 0 : SHIELDTYPE_S2
+private alias 1 : SHIELDTYPE_S3_S2
+
+// Graphics Aliases
+private alias 0 : GRAPHICS_MANIA
+private alias 1 : GRAPHICS_ENCORE
+private alias 2 : GRAPHICS_JUNKEY
+
+// Palette Aliases
+private alias 0 : PALETTE_S2
+private alias 1 : PALETTE_MANIA
+
+// HUD Aliases
+private alias 0 : HUD_S2
+private alias 1 : HUD_MANIA
+
+// Player List Pos Aliases
+public alias 0 : PLAYER_SONIC_A
+public alias 1 : PLAYER_TAILS_A
+public alias 2 : PLAYER_KNUCKLES_A
+public alias 3 : PLAYER_MIGHTY_A
+public alias 4 : PLAYER_RAY_A
+public alias 5 : PLAYER_SONIC_TAILS_A
+public alias 6 : PLAYER_KNUCKLES_TAILS_A
+public alias 7 : PLAYER_AMY_A
+public alias 8 : PLAYER_AMY_TAILS_A
+
+// Controller states
+private alias 0 : STATE_MOVESET
+private alias 1 : STATE_DEFAULT
+
+// Other objects
+private alias 0 : SHIELD_NONE
+private alias 1 : SHIELD_NORMAL
+private alias object.value37 : player.shield
+
+private alias 2  : MONITOR_SHIELD_BLUE
+private alias 16 : MONITOR_DEBUG_EMERALDS // Actually the combi ring
+
+
+// ========================
+// Function Declarations
+// ========================
+
+
+// ========================
+// Static Values
+// ========================
+
+private value MenuControl_DebugCheatCodePos 	= 0
+private value MenuControl_EmeraldCheatCodePos 	= 0
+
+
+// ========================
+// Tables
+// ========================
+
+private table MenuControl_DebugModeCheatCode
+	1, 9, 9, 1, 0, 6, 2, 3
+end table
+
+private table MenuControl_EmeraldsCheatCode
+	4, 1, 2, 6
+end table
+
+// This table holds data for every stage with six values for every stage,
+// -> First entry is menu table the stage option is on
+// -> Second is what number this one is on the list, from top to bottom
+// -> Third is the active stage list the stage is on
+// -> Fourth is the stage's position in the stage list
+// -> Fifth is the menu entry of what is on the opposite side of this selection, like how SBZ is to the right of GHZ and vice versa
+//      -> For "special" selections (like settings) this value is instead used to hold a special ID
+// -> Sixth is the icon the entry uses (based on Sprite Frames in the BG Animation object)
+private table MenuControl_EntryTable
+	0,  0, 1, 0,  3, 0 	// 0  - Palette (player)
+	0,  2, 1, 0,  0, 0 	// 0  - Moveset
+	0,  4, 1, 0,  1, 0 	// 0  - Items
+	0,  6, 1, 0,  2, 0 	// 0  - Graphics
+	0,  8, 1, 0,  4, 0 	// 0  - Graphics
+end table
+
+
+// ========================
+// Function Definitions
+// ========================
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+
+	switch object.state
+	case MENUCONTROL_INIT
+		object.timer = 320
+
+		SetScreenFade(0, 0, 0, object.timer)
+		object.state++
+		break
+
+	case MENUCONTROL_FADEIN
+		if object.timer > 0
+			object.timer -= 16
+		else
+			object.state++
+		end if
+
+		SetScreenFade(0, 0, 0, object.timer)
+		break
+
+	case MENUCONTROL_SELECTING
+		if keyDown[0].down == true
+			object.scrollDelayUp = 0
+			object.scrollDelayDown++
+
+			if object.scrollDelayDown == 1
+				object.currentSelection++
+			end if
+
+			object.scrollDelayDown %= 12
+		else
+
+			if keyDown[0].up == true
+				object.scrollDelayDown = 0
+
+				object.scrollDelayUp++
+				if object.scrollDelayUp == 1
+					object.currentSelection--
+				end if
+
+				object.scrollDelayUp %= 12
+			else
+				object.scrollDelayUp = 0
+				object.scrollDelayDown = 0
+			end if
+		end if
+
+		// Loop back if max count reached
+		if object.currentSelection > MAX_SELECTION_COUNT
+			object.currentSelection = 0
+		end if
+
+		// Go back to mex if player if trying to go back from the first entry
+		if object.currentSelection < 0
+			object.currentSelection = MAX_SELECTION_COUNT
+		end if
+
+		// Get info about the current selection
+		temp0 = object.currentSelection
+		temp0 *= 6
+		temp0++
+
+		// Get what row the selection is in
+		GetTableValue(temp2, temp0, MenuControl_EntryTable)
+		temp0 += 3
+
+		// Get the selection's special ID (will return a normal value if it's a normal selection)
+		GetTableValue(temp1, temp0, MenuControl_EntryTable)
+
+		// First check to disable the shield if not on the item setting
+		if temp1 != SETTING_ITEMS
+			currentPlayer = 0
+			if player[currentPlayer].shield != SHIELD_NONE
+				arrayPos0 = playerCount
+				object[arrayPos0].type = TypeName[Blank Object]
+				player[currentPlayer].shield = SHIELD_NONE
+			end if
+		end if
+		// Then check to see what the player controller should do
+		foreach (TypeName[Player Controller], arrayPos0, ALL_ENTITIES)
+			if temp1 == SETTING_MOVESET
+				object[arrayPos0].state = STATE_MOVESET // Show me your moves!
+			else
+				object[arrayPos0].state = STATE_DEFAULT
+			end if
+		next
+		
+		// Switch statement based on the entry's special ID
+		switch temp1
+		
+		case SETTING_PLAYERPALETTE
+			if keyPress[0].left == true
+				options.playerPalette ^= 1
+			else
+				if keyPress[0].right == true
+					options.playerPalette ^= 1
+				end if
+			end if
+			
+			switch options.playerPalette
+				case PALETTE_S2
+					EditMenuEntry(MENU_1, ".PALETTE:@S2@MANIA/", temp2, false)
+					break
+				case PALETTE_MANIA
+					EditMenuEntry(MENU_1, ".PALETTE:@@@@MANIA/", temp2, false)
+					break
+			end switch
+			
+			break
+		
+		case SETTING_MOVESET
+			if keyPress[0].left == true
+				options.moveset -= 1
+			else
+				if keyPress[0].right == true
+					options.moveset += 1
+				end if
+			end if
+			
+			if options.moveset < 0
+				options.moveset += 3
+			else
+				if options.moveset > 2
+					options.moveset -= 3
+				end if
+			end if
+			
+			switch options.moveset
+				case MOVESET_S2
+					EditMenuEntry(MENU_1, ".MOVESET:@@@@@@@S2/", temp2, false)
+					break
+				case MOVESET_MANIA
+					EditMenuEntry(MENU_1, ".MOVESET:@@@@MANIA/", temp2, false)
+					break
+				case MOVESET_MANIA_S3
+					EditMenuEntry(MENU_1, ".MOVESET:@@@@@FULL/", temp2, false)
+			end switch
+			
+			break
+
+		case SETTING_ITEMS
+			currentPlayer = 0
+			if player[currentPlayer].shield != SHIELD_NORMAL
+				arrayPos0 = playerCount
+				player[currentPlayer].shield = SHIELD_NORMAL
+				CallFunction(Player_ApplyShield)
+			end if
+			
+			temp0 = options.shieldType
+			
+			// Monitors option
+			if keyPress[0].left == true
+				options.shieldType -= 1
+			else
+				if keyPress[0].right == true
+					options.shieldType += 1
+				end if
+			end if
+			
+			if options.shieldType < 0
+				options.shieldType += 2
+			else
+				if options.shieldType > 1
+					options.shieldType -= 2
+				end if
+			end if
+			
+			if temp0 != options.shieldType
+				// Update the menu text to account for the new change
+				switch options.shieldType
+
+				case SHIELDTYPE_S2
+					blueShieldType = TypeName[Blue Shield]
+					EditMenuEntry(MENU_1, ".ITEMS:@@@@@@@@@S2/", temp2, false)
+					break
+
+				case SHIELDTYPE_S3_S2
+					blueShieldType = TypeName[Blue Shield]
+					EditMenuEntry(MENU_1, ".ITEMS:@@@S2@MANIA/", temp2, false)
+					break
+				end switch
+				
+				currentPlayer = 0
+				arrayPos0 = playerCount
+				object[arrayPos0].type = TypeName[Blank Object]
+				player[currentPlayer].shield = SHIELD_NONE
+				CallFunction(Player_ApplyShield)
+				
+				foreach (TypeName[Monitor], arrayPos0, ALL_ENTITIES)
+					if options.shieldType < SHIELDTYPE_S3_S2
+						if object[arrayPos0].propertyValue == MONITOR_DEBUG_EMERALDS
+							object[arrayPos0].propertyValue = MONITOR_SHIELD_BLUE
+						end if
+					else
+						if object[arrayPos0].propertyValue == MONITOR_SHIELD_BLUE
+							object[arrayPos0].propertyValue = MONITOR_DEBUG_EMERALDS
+						end if
+					end if
+				
+				next
+			end if
+			break
+		
+		case SETTING_GRAPHICS
+			// Palette option
+			if keyPress[0].left == true
+				options.encoreGraphics -= 1
+			else
+				if keyPress[0].right == true
+					options.encoreGraphics += 1
+				end if
+			end if
+			
+			if options.encoreGraphics < 0
+				options.encoreGraphics += 3
+			else
+				if options.encoreGraphics > 2
+					options.encoreGraphics -= 3
+				end if
+			end if
+			
+			// Update the menu text to account for the new change
+			switch options.encoreGraphics
+			case GRAPHICS_MANIA
+				EditMenuEntry(MENU_1, ".GRAPHICS:@@@MANIA/", temp2, false)
+				LoadPalette("EHZBase.act", 0, 0, 0, 255)
+				break
+
+			case GRAPHICS_ENCORE
+				EditMenuEntry(MENU_1, ".GRAPHICS:@@ENCORE/", temp2, false)
+				LoadPalette("EHZEncore.act", 0, 0, 0, 255)
+				break
+				
+			case GRAPHICS_JUNKEY
+				EditMenuEntry(MENU_1, ".GRAPHICS:@@JUNKEY/", temp2, false)
+				LoadPalette("EHZAtmospheric.act", 0, 0, 0, 255)
+				break
+			end switch
+			
+			break
+
+		case SETTING_HUDSTYLE
+			// HUD option
+			if keyPress[0].left == true
+				options.hudStyle ^= 1
+			else
+				if keyPress[0].right == true
+					options.hudStyle ^= 1
+				end if
+			end if
+			
+			// Update the menu text to account for the new change
+			switch options.hudStyle
+			case HUD_S2
+				EditMenuEntry(MENU_1, ".HUD:@@@@@S2@MANIA/", temp2, false)
+				break
+				
+			case HUD_MANIA
+				EditMenuEntry(MENU_1, ".HUD:@@@@@@@@MANIA/", temp2, false)
+				break
+			end switch
+			
+			break
+
+		end switch
+
+		temp0 = object.currentSelection
+		temp0 *= 6
+
+		// Get what menu the current selection is on
+		GetTableValue(temp1, temp0, MenuControl_EntryTable)
+		temp0++
+		if temp1 == MENU_1
+			menu2.selection = -1
+			GetTableValue(menu1.selection, temp0, MenuControl_EntryTable)
+		else // MENU_2
+			menu1.selection = -1
+			GetTableValue(menu2.selection, temp0, MenuControl_EntryTable)
+		end if
+
+		temp0 += 4
+
+		// Check if the player wants to enter the level
+		if keyPress[0].start == true
+			object.state = MENUCONTROL_LOADLEVEL
+			
+			ReadSaveRam()
+			saveRAM[50] = options.playerPalette
+			saveRAM[51] = options.moveset
+			saveRAM[52] = options.shieldType
+			saveRAM[53] = options.encoreGraphics
+			saveRAM[54] = options.hudStyle
+			WriteSaveRam()
+		end if
+		break
+
+	case MENUCONTROL_LOADLEVEL // Black fade for entering a normal stage
+		if object.timer < 0x100
+			music.volume -= 10
+			object.timer += 16
+			SetScreenFade(0, 0, 0, object.timer)
+		else
+#platform: USE_ORIGINS
+			CallNativeFunction2(NotifyCallback, NOTIFY_LEVEL_SELECT_MENU, true)
+			CallNativeFunction2(NotifyCallback, NOTIFY_PLAYER_SET, stage.playerListPos)
+#endplatform
+
+			if settings.goToStageSelect == true
+				stage.activeList = 1
+				stage.listPos = 19
+				settings.goToStageSelect = false
+			else
+				stage.activeList = 0
+				stage.listPos = 0
+			end if
+
+			LoadStage()
+
+			SetScreenFade(0x00, 0x00, 0x00, 0xFF)
+		end if
+		break
+		
+	end switch
+	
+	CallFunction(Player_HandleSuperPalette_Sonic) // Need to call this again, else Sonic's palette will be the default
+	CallFunction(Player_HandleSuperPalette_Tails)
+end event
+
+
+event ObjectDraw
+	temp0 = object[0].value19
+	temp0 += 12
+	DrawMenu(MENU_1, temp0, 60)
+end event
+
+
+event ObjectStartup
+	SetMusicTrack("SettingsMenu.ogg", 0, 231840)
+	PlayMusic(0)
+	stage.pauseEnabled = false
+
+	LoadSpriteSheet("Settings/Text.gif")
+
+	foreach (TypeName[Menu Control], arrayPos0, ALL_ENTITIES)
+		// Set all Menu Control objects to be active
+		object[arrayPos0].priority = PRIORITY_ACTIVE
+	next
+	
+	SetupMenu(MENU_1, 0, 3, 0)
+	
+	switch options.playerPalette
+		case PALETTE_S2
+			AddMenuEntry(MENU_1, ".PALETTE:@S2@MANIA/", true)
+			break
+		case PALETTE_MANIA
+			AddMenuEntry(MENU_1, ".PALETTE:@@@@MANIA/", true)
+			break
+	end switch
+	
+	AddMenuEntry(MENU_1, "", true) // Spacing
+	
+	switch options.moveset
+		case MOVESET_S2
+			AddMenuEntry(MENU_1, ".MOVESET:@@@@@@@S2/", true)
+			break
+		case MOVESET_MANIA
+			AddMenuEntry(MENU_1, ".MOVESET:@@@@MANIA/", true)
+			break
+		case MOVESET_MANIA_S3
+			AddMenuEntry(MENU_1, ".MOVESET:@@@@@FULL/", true)
+			break
+	end switch
+	
+	AddMenuEntry(MENU_1, "", true) // Spacing
+
+	switch options.shieldType
+		case SHIELDTYPE_S2
+			AddMenuEntry(MENU_1, ".ITEMS:@@@@@@@@@S2/", true)
+			break
+
+		case SHIELDTYPE_S3_S2
+			AddMenuEntry(MENU_1, ".ITEMS:@@@S2@MANIA/", true)
+			break
+	end switch
+	
+	AddMenuEntry(MENU_1, "", true) // Spacing
+
+	switch options.encoreGraphics
+		case GRAPHICS_MANIA
+			AddMenuEntry(MENU_1, ".GRAPHICS:@@@MANIA/", true)
+			LoadPalette("EHZBase.act", 0, 0, 0, 255)
+			break
+
+		case GRAPHICS_ENCORE
+			AddMenuEntry(MENU_1, ".GRAPHICS:@@ENCORE/", true)
+			LoadPalette("EHZEncore.act", 0, 0, 0, 255)
+			break
+			
+		case GRAPHICS_JUNKEY
+			AddMenuEntry(MENU_1, ".GRAPHICS:@@JUNKEY/", true)
+			LoadPalette("EHZAtmospheric.act", 0, 0, 0, 255)
+			break
+	end switch
+	
+	AddMenuEntry(MENU_1, "", true) // Spacing
+	
+	switch options.hudStyle
+		case HUD_S2
+			AddMenuEntry(MENU_1, ".HUD:@@@@@S2@MANIA/", true)
+			break
+			
+		case HUD_MANIA
+			AddMenuEntry(MENU_1, ".HUD:@@@@@@@@MANIA/", true)
+			break
+	end switch
+
+	menu1.selection =  0
+	menu2.selection = -1
+	
+	// Not in the original, but origins compiler swaps the value of SPECIAL_STAGE to 2 (rather than 3 originally)
+	temp0 = 19
+	temp0 *= 6
+	temp0 += 2
+	SetTableValue(SPECIAL_STAGE, temp0, MenuControl_EntryTable)
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("Global/Display.gif")
+	SpriteFrame(-16, -16, 32, 32, 1, 143)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

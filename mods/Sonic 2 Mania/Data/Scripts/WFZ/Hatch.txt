@@ -1,0 +1,125 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Hatch Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+// HullSeal States
+private alias 1 : HULL_OPEN
+
+// Player Aliases
+private alias object.yvel : player.yvel
+private alias object.gravity : player.gravity
+private alias object.animation : player.animation
+private alias object.propertyValue : player.character
+
+private alias object.value25 : player.gravityStrength
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	temp1 = false
+
+	foreach (GROUP_PLAYERS, currentPlayer, ACTIVE_ENTITIES)
+		temp0 = player[currentPlayer].yvel
+		
+		BoxCollisionTest(C_SOLID, object.entityPos, -16, -8, 16, 8, currentPlayer, C_BOX, C_BOX, C_BOX, C_BOX)
+		switch checkResult
+		case COL_TOP
+			CheckEqual(player[currentPlayer].animation, ANI_JUMPING)
+			temp3 = checkResult
+			
+			// Special flag to let Mighty break through without rebounding
+			temp2 = false
+			
+			switch player[currentPlayer].character
+			case PLAYER_AMY_A
+				CheckEqual(player[currentPlayer].animation, ANI_HAMMER_JUMP)
+				temp3 |= checkResult
+				break
+			
+			case PLAYER_MIGHTY_A
+				CheckEqual(player[currentPlayer].animation, ANI_DRILL_DIVE)
+				temp3 |= checkResult
+				temp2 |= checkResult
+				break
+				
+			end switch
+			
+			if temp3 == true
+				player[currentPlayer].yvel = temp0
+				player[currentPlayer].gravity = GRAVITY_AIR
+				
+				if temp2 == false
+					if player[currentPlayer].yvel > 0
+						player[currentPlayer].yvel += player[currentPlayer].gravityStrength
+						player[currentPlayer].yvel += player[currentPlayer].gravityStrength
+						FlipSign(player[currentPlayer].yvel)
+					end if
+				end if
+				
+				temp1 = true
+			end if
+			break
+
+		case COL_LEFT
+		case COL_RIGHT
+			if player[currentPlayer].gravity == 0
+				if player[currentPlayer].animation == ANI_JUMPING
+					temp1 = true
+				end if
+			end if
+			break
+			
+		end switch
+	next
+
+	if temp1 == true
+		PlaySfx(SfxName[Destroy], false)
+		temp0 = object.xpos
+		temp0 >>= 16
+		temp0 -= 160
+		stage.newXBoundary1 = temp0
+		ResetObjectEntity(object.entityPos, TypeName[Smoke Puff], 0, object.xpos, object.ypos)
+
+		object[+1].state 		= HULL_OPEN
+		object[+1].inkEffect 	= 2
+		object[+1].alpha 		= 0x100
+	end if
+end event
+
+
+event ObjectDraw
+	DrawSprite(0)
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("SCZ/Objects.gif")
+	SpriteFrame(-16, -8, 32, 16, 120, 17)
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("SCZ/Objects.gif")
+	SpriteFrame(-16, -8, 32, 16, 120, 17)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

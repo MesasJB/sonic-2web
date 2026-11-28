@@ -1,0 +1,102 @@
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0 : object.deformationTimer
+private alias object.value14 : object.scrollPos
+
+private value DeformationIntensity = 24
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+end event
+
+
+event ObjectDraw
+	object.drawOrder = 1
+	
+	temp3 = screen.xoffset
+	temp3 <<= 2
+	temp3 >>= 3
+	temp3 &= 255
+	FlipSign(temp3)
+	if stage.actNum == 1
+		if screen.yoffset > 1024
+			temp2 = 1152
+			temp2 += screen.yoffset
+			temp2 -= 256
+			temp2 <<= 4
+			temp2 /= 15
+			temp2 &= 511
+			FlipSign(temp2)
+			temp5 = true
+		else
+			temp5 = false
+		end if
+	else
+		if screen.yoffset > 1360
+			temp2 = 1152
+			temp2 += screen.yoffset
+			temp2 += 192
+			temp2 <<= 2
+			temp2 /= 7
+			temp2 &= 511
+
+			FlipSign(temp2)
+			temp5 = true
+		else
+			temp5 = false
+		end if
+	end if
+
+	if temp5 == true
+		player.score = screen.yoffset
+		Abs(player.score)
+		
+		object.deformationTimer += 1
+		
+		arrayPos1 = 0
+		temp7 = 256
+		while arrayPos1 < temp7
+		
+			temp1 = arrayPos1
+			temp1 *= 1
+			temp1 += object.deformationTimer
+			Sin256(temp0, temp1)
+			
+			temp0 /= DeformationIntensity
+			temp0 += temp3
+			DrawSpriteScreenXY(arrayPos1, temp0, temp2)
+			temp0 += 256
+			DrawSpriteScreenXY(arrayPos1, temp0, temp2)
+			temp0 += 256
+			DrawSpriteScreenXY(arrayPos1, temp0, temp2)
+			
+			arrayPos1++
+		loop
+	end if
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("ARZ/Objects3.gif")
+	temp0 = 0	// Sprite X
+	temp1 = 0	// Sprite Y
+	temp2 = 256	// Sprite Width
+	temp3 = 256	// Sprite Height
+	temp3 += temp1
+	temp4 = 0	// Sprite offset X
+	temp5 = 256	// Sprite offset Y
+	while temp1 < temp3
+		SpriteFrame(temp4, temp5, temp2, 1, temp0, temp1)
+		temp1++
+		temp5++
+	loop
+	foreach (TypeName[Background], arrayPos0, ALL_ENTITIES)
+		object[arrayPos0].priority = PRIORITY_ACTIVE
+	next
+end event
+

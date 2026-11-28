@@ -1,0 +1,104 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Lava Glow H Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.propertyValue : object.length
+
+private alias object.value0 : object.timer
+private alias object.value1 : object.drawPos.x
+// ========================
+// Function Declarations
+// ========================
+
+
+// ========================
+// Static Values
+// ========================
+
+
+// ========================
+// Function Definitions
+// ========================
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectDraw
+	temp0 = 0
+	object.drawPos.x = object.xpos
+	while temp0 < object.length
+		if object.direction == FLIP_Y
+			object.frame = 1
+			DrawSpriteFX(object.frame, FX_INK, object.drawPos.x, object.ypos)
+		else
+			object.frame = 0
+			DrawSpriteFX(object.frame, FX_INK, object.drawPos.x, object.ypos)
+		end if
+		object.drawPos.x += 0x100000
+		temp0++
+	loop
+	object.inkeffect = INK_ADD
+	object.alpha = 0x80
+	object.drawOrder = 5
+end event
+
+
+event ObjectStartup
+	CheckCurrentStageFolder("HTZ")
+	if checkResult == true
+		LoadSpriteSheet("HTZ/Objects.gif")
+		SpriteFrame(-8, -8, 16, 20, 17, 72)
+		SpriteFrame(-8, -8, 16, 16, 17, 104)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-8, -8, 16, 16, 137, 313)
+	end if
+	foreach (TypeName[Lava Glow H], arrayPos0, ALL_ENTITIES)
+		object[arrayPos0].priority = PRIORITY_ACTIVE
+	next
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	temp0 = 0
+	object.drawPos.x = object.xpos
+	while temp0 < object.length
+		if object.direction == FLIP_Y
+			object.frame = 1
+			DrawSpriteFX(object.frame, FX_INK, object.drawPos.x, object.ypos)
+		else
+			object.frame = 0
+			DrawSpriteFX(object.frame, FX_INK, object.drawPos.x, object.ypos)
+		end if
+		object.drawPos.x += 0x100000
+		temp0++
+	loop
+	object.inkeffect = INK_ADD
+	object.alpha = 0x80
+end event
+
+
+event RSDKLoad
+	CheckCurrentStageFolder("HTZ")
+	if checkResult == true
+		LoadSpriteSheet("HTZ/Objects.gif")
+		SpriteFrame(-8, -8, 16, 20, 17, 72)
+		SpriteFrame(-8, -8, 16, 16, 17, 104)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-8, -8, 16, 16, 137, 313)
+	end if
+end event

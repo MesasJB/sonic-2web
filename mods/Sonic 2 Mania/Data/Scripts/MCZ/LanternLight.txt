@@ -1,0 +1,109 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Lantern Light Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Function Declarations
+// ========================
+
+reserve function LanternLight_DebugDraw
+reserve function LanternLight_DebugSpawn
+
+
+// ========================
+// Function Definitions
+// ========================
+
+private function LanternLight_DebugDraw
+	DrawSprite(0)
+end function
+
+
+private function Rock_DebugSpawn
+	CreateTempObject(TypeName[Lantern Light], 0, object.xpos, object.ypos)
+end function
+
+
+// ========================
+// Events
+// ========================
+
+
+event ObjectUpdate
+	temp0 = oscillation
+	temp0 <<= 2
+	Sin(temp1, temp0)
+	temp1 >>= 5
+	temp1 += 0x40
+	object.alpha = temp1
+end event
+
+
+event ObjectDraw
+	DrawSpriteFX(0, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(1, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(2, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(3, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(4, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(5, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(6, FX_INK, object.xpos, object.ypos)
+end event
+
+
+event ObjectStartup
+	LoadSpriteSheet("MCZ/Objects.gif")
+	SpriteFrame(-16, -16, 32, 32, 49, 132)
+	SpriteFrame(-13, -13, 26, 26, 1, 132)
+	SpriteFrame(-10, -10, 20, 20, 28, 132)
+	SpriteFrame(-8, -8, 16, 16, 99, 65)
+	SpriteFrame(-6, -6, 12, 12, 31, 85)
+	SpriteFrame(-5, -5, 10, 10, 44, 85)
+	SpriteFrame(-4, -4, 8, 8, 55, 85)
+
+	
+	foreach (TypeName[Lantern Light], arrayPos0, ALL_ENTITIES)
+		object[arrayPos0].drawOrder = 5
+		object[arrayPos0].alpha = 0x40
+		
+		object[arrayPos0].inkEffect = INK_ADD
+	next
+	
+	SetTableValue(TypeName[LanternLight], DebugMode_ObjCount, DebugMode_TypesTable)
+	SetTableValue(LanternLight_DebugDraw, DebugMode_ObjCount, DebugMode_DrawTable)
+	SetTableValue(LanternLight_DebugSpawn, DebugMode_ObjCount, DebugMode_SpawnTable)
+	DebugMode_ObjCount++
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	object.alpha = 0x40
+	object.inkEffect = INK_ADD
+	DrawSpriteFX(0, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(1, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(2, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(3, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(4, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(5, FX_INK, object.xpos, object.ypos)
+	DrawSpriteFX(6, FX_INK, object.xpos, object.ypos)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("MCZ/Objects.gif")
+	SpriteFrame(-16, -16, 32, 32, 49, 132)
+	SpriteFrame(-13, -13, 26, 26, 1, 132)
+	SpriteFrame(-10, -10, 20, 20, 28, 132)
+	SpriteFrame(-8, -8, 16, 16, 99, 65)
+	SpriteFrame(-6, -6, 12, 12, 31, 85)
+	SpriteFrame(-5, -5, 10, 10, 44, 85)
+	SpriteFrame(-4, -4, 8, 8, 55, 85)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

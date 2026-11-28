@@ -1,0 +1,449 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: WFZ Setup Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value1 : object.palCycleTimer
+private alias object.value2 : object.palCycleTablePos
+private alias object.value3 : object.paletteTimer
+private alias object.value4 : object.scrollPos
+private alias object.value5 : object.sortedDrawOrder
+private alias object.value6 : object.timer
+private alias object.value7 : object.rocketFrame
+private alias object.value8 : object.rocketTimer
+private alias object.value9 : object.animPos
+
+// Player Aliases
+private alias object.gravity : player.gravity
+private alias object.animation : player.animation
+private alias object.xvel : player.xvel
+private alias object.yvel : player.yvel
+private alias object.speed : player.speed
+private alias object.up : player.up
+private alias object.down : player.down
+private alias object.ypos : player.ypos
+
+// Game Modes
+private alias 0 : MODE_NOSAVE
+private alias 1 : MODE_SAVEGAME
+private alias 2 : MODE_TIMEATTACK
+
+// Tracks
+private alias 0 : TRACK_STAGE
+private alias 1 : TRACK_ACTFINISH
+private alias 2 : TRACK_INVINCIBLE
+private alias 3 : TRACK_CONTINUE
+private alias 4 : TRACK_BOSS
+private alias 5 : TRACK_GAMEOVER
+private alias 6 : TRACK_DROWNING
+private alias 7 : TRACK_SUPER
+
+// Reserved object slots
+private alias 10 : SLOT_ZONESETUP
+private alias 25 : SLOT_MUSICEVENT_CHANGE
+
+// Music Events
+private alias  0 : MUSICEVENT_FADETOBOSS
+private alias  1 : MUSICEVENT_FADETOSTAGE
+private alias  2 : MUSICEVENT_TRANSITION
+
+private alias 0 : MUSICEVENT_FLAG_NOCHANGE
+private alias 1 : MUSICEVENT_FLAG_SPEEDUP
+private alias 2 : MUSICEVENT_FLAG_SLOWDOWN
+
+// Music Loops
+private alias 99874 : MUSIC_LOOP_WFZ
+private alias 80074 : MUSIC_LOOP_WFZ_F
+
+private alias 38679 : MUSIC_LOOP_INV
+private alias 30897 : MUSIC_LOOP_INV_F
+
+
+// ========================
+// Function Declarations
+// ========================
+
+reserve function WFZSetup_State_Clinging
+
+reserve function WFZSetup_SpeedUpMusic
+reserve function WFZSetup_SlowDownMusic
+
+
+// ========================
+// Static Values
+// ========================
+
+public value WFZSetup_scrollVelocity.x = 0
+public value WFZSetup_scrollVelocity.y = 0
+
+public value WFZSetup_hPropellerFrame = 0
+public value WFZSetup_hPropellerTimer = 0
+public value WFZSetup_vPropellerFrame = 0
+public value WFZSetup_vPropellerTimer = 0
+
+
+// ========================
+// Tables
+// ========================
+
+private table WFZSetup_palCycleTable
+	0xE0D844, 0xE09C28, 0xE0781C, 0xD04810, 0xD04810, 0xC02810
+	0xE0E0E0, 0xE0D844, 0xE0B838, 0xE09C28, 0xE0781C, 0xD04810
+	0xE0D844, 0xE09C28, 0xE0781C, 0xD04810, 0xD04810, 0xC02810
+	0xE09C28, 0xE0781C, 0xD04810, 0xC02810, 0xA02408, 0x802000
+end table
+
+private table WFZSetup_rocketFrameTable
+	574, 575, 576, 577, 578, 579, 580, 581
+	582, 582, 582, 582, 582, 582, 582, 582
+	590, 591, 592, 593, 594, 595, 596, 597
+	582, 582, 582, 582, 582, 582, 582, 582
+	582, 583, 584, 585, 586, 587, 588, 589
+	582, 582, 582, 582, 582, 582, 582, 582
+	598, 599, 600, 601, 602, 603, 604, 605
+	582, 582, 582, 582, 582, 582, 582, 582
+	582, 583, 584, 585, 586, 587, 588, 589
+	582, 582, 582, 582, 582, 582, 582, 582
+end table
+
+// ========================
+// Function Definitions
+// ========================
+
+// Custom state given to the player in this stage only, by the Wind Current objects
+// Identical to the (unused) Player_State_Clinging function in the Player Object script
+public function WFZSetup_State_Clinging
+	player.gravity = GRAVITY_AIR
+	
+	if player.animation != ANI_CLINGING
+		player.xvel = -0x80000
+		player.speed = -0x80000
+	else
+		player.xvel = 0
+		player.speed = 0
+	end if
+
+	if player.up == true
+		player.ypos -= 0x10000
+	else
+		if player.down == true
+			player.ypos += 0x10000
+		end if
+	end if
+
+	player.yvel = 0
+end function
+
+
+private function WFZSetup_SpeedUpMusic
+	CheckEqual(object[SLOT_MUSICEVENT_CHANGE].type, TypeName[Music Event])
+	temp0 = checkResult
+	CheckEqual(object[SLOT_MUSICEVENT_CHANGE].propertyValue, MUSICEVENT_TRANSITION)
+	temp0 &= checkResult
+	CheckEqual(stage.musicFlag, MUSICEVENT_FLAG_NOCHANGE)
+	temp0 &= checkResult
+	if temp0 == false
+		switch music.currentTrack
+		case TRACK_STAGE
+			SetMusicTrack("Invincibility_F.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV_F)
+			SwapMusicTrack("WingFortress_F.ogg", TRACK_STAGE, MUSIC_LOOP_WFZ_F, 8000)
+			break
+
+		case TRACK_INVINCIBLE
+			SetMusicTrack("WingFortress_F.ogg", TRACK_STAGE, MUSIC_LOOP_WFZ_F)
+			SwapMusicTrack("Invincibility_F.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV_F, 8000)
+			break
+
+		case TRACK_BOSS
+		case TRACK_DROWNING
+		case TRACK_SUPER
+			SetMusicTrack("WingFortress_F.ogg", TRACK_STAGE, MUSIC_LOOP_WFZ_F)
+			SetMusicTrack("Invincibility_F.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV_F)
+			break
+			
+		end switch
+	else
+		stage.musicFlag = MUSICEVENT_FLAG_SPEEDUP
+	end if
+end function
+
+
+private function WFZSetup_SlowDownMusic
+	CheckEqual(object[SLOT_MUSICEVENT_CHANGE].type, TypeName[Music Event])
+	temp0 = checkResult
+	CheckEqual(object[SLOT_MUSICEVENT_CHANGE].propertyValue, MUSICEVENT_TRANSITION)
+	temp0 &= checkResult
+	CheckEqual(stage.musicFlag, MUSICEVENT_FLAG_NOCHANGE)
+	temp0 &= checkResult
+	if temp0 == false
+		switch music.currentTrack
+		case TRACK_STAGE
+			SetMusicTrack("Invincibility.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV)
+			SwapMusicTrack("WingFortress.ogg", TRACK_STAGE, MUSIC_LOOP_WFZ, 12500)
+			break
+
+		case TRACK_INVINCIBLE
+			SetMusicTrack("WingFortress.ogg", TRACK_STAGE, MUSIC_LOOP_WFZ)
+			SwapMusicTrack("Invincibility.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV, 12500)
+			break
+
+		case TRACK_BOSS
+		case TRACK_DROWNING
+		case TRACK_SUPER
+			SetMusicTrack("WingFortress.ogg", TRACK_STAGE, MUSIC_LOOP_WFZ)
+			SetMusicTrack("Invincibility.ogg", TRACK_INVINCIBLE, MUSIC_LOOP_INV)
+			break
+			
+		end switch
+	else
+		stage.musicFlag = MUSICEVENT_FLAG_SLOWDOWN
+	end if
+end function
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	object.palCycleTimer += 0x80
+	if object.palCycleTimer >= 0x100
+		object.palCycleTimer -= 0x100
+
+		object.palCycleTablePos += 6
+		object.palCycleTablePos %= 24
+
+		temp1 = object.palCycleTablePos
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(6, 160, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(6, 161, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(6, 162, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(6, 163, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(6, 164, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(6, 165, temp0)
+		temp1++
+
+		temp1 = object.palCycleTablePos
+		temp1 += 6
+		if temp1 >= 24
+			temp1 = 0
+		end if
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(7, 160, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(7, 161, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(7, 162, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(7, 163, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(7, 164, temp0)
+		temp1++
+
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(7, 165, temp0)
+		temp1++
+	end if
+	SetPaletteFade(0, 6, 7, object.palCycleTimer, 160, 165)
+
+	object.paletteTimer++
+	if object.paletteTimer == 6
+		object.paletteTimer = 0
+		RotatePalette(0, 166, 169, true)
+	end if
+
+	temp2 = object.animPos
+	GetTableValue(object.rocketFrame, temp2, WFZSetup_rocketFrameTable)
+	Copy16x16Tile(324, object.rocketFrame)
+
+	temp2++
+	GetTableValue(object.rocketFrame, temp2, WFZSetup_rocketFrameTable)
+	Copy16x16Tile(325, object.rocketFrame)
+
+	temp2++
+	GetTableValue(object.rocketFrame, temp2, WFZSetup_rocketFrameTable)
+	Copy16x16Tile(326, object.rocketFrame)
+
+	temp2++
+	GetTableValue(object.rocketFrame, temp2, WFZSetup_rocketFrameTable)
+	Copy16x16Tile(327, object.rocketFrame)
+
+	temp2++
+	GetTableValue(object.rocketFrame, temp2, WFZSetup_rocketFrameTable)
+	Copy16x16Tile(328, object.rocketFrame)
+
+	temp2++
+	GetTableValue(object.rocketFrame, temp2, WFZSetup_rocketFrameTable)
+	Copy16x16Tile(329, object.rocketFrame)
+
+	temp2++
+	GetTableValue(object.rocketFrame, temp2, WFZSetup_rocketFrameTable)
+	Copy16x16Tile(330, object.rocketFrame)
+
+	temp2++
+	GetTableValue(object.rocketFrame, temp2, WFZSetup_rocketFrameTable)
+	Copy16x16Tile(331, object.rocketFrame)
+
+	object.rocketTimer++
+	if object.rocketTimer > 1
+		object.animPos += 8
+		object.animPos %= 80
+		object.rocketTimer = 0
+	end if
+
+	WFZSetup_hPropellerFrame = WFZSetup_hPropellerTimer
+	WFZSetup_hPropellerFrame >>= 1
+	WFZSetup_hPropellerTimer++
+	WFZSetup_hPropellerTimer %= 12
+
+	WFZSetup_vPropellerFrame = WFZSetup_vPropellerTimer
+	WFZSetup_vPropellerFrame >>= 1
+	WFZSetup_vPropellerTimer++
+	WFZSetup_vPropellerTimer %= 6
+end event
+
+event ObjectDraw
+	temp0 = screen.xoffset
+	temp0 <<= 0
+	temp0 += object.scrollPos
+	object.scrollPos++
+	temp0 &= 511
+	FlipSign(temp0)
+
+	temp1 = screen.yoffset
+	temp1 <<= 1
+	temp1 &= 0
+	FlipSign(temp1)
+	DrawSpriteScreenFX(0, FX_INK, temp0, temp1)
+	DrawSpriteScreenFX(1, FX_INK, temp0, temp1)
+	object.inkeffect = INK_ALPHA
+	object.timer++
+	if object.timer <= 1
+		object.alpha = 0x80
+	end if
+	if camera[0].xpos < 10348
+		object.alpha += 4
+		if object.alpha > 0x80
+			object.alpha = 0x80
+		end if
+	else
+		object.alpha -= 4
+		if object.alpha < 0x00
+			object.alpha = 0x00
+		end if
+	end if
+	object.DrawOrder = 7
+end event
+
+event ObjectStartup
+	LoadSpriteSheet("SCZ/Objects2.gif")
+
+	// Sprite Frames
+	// (Clouds)
+	SpriteFrame(0, 144, 512, 96, 0, 96)
+	SpriteFrame(512, 144, 512, 96, 0, 96)
+
+	SetMusicTrack("WingFortress.ogg", TRACK_STAGE, MUSIC_LOOP_WFZ)
+
+	SpeedUpMusic = WFZSetup_SpeedUpMusic
+	SlowDownMusic = WFZSetup_SlowDownMusic
+
+	animalType1 = TypeName[Locky]
+	animalType2 = TypeName[Wocky]
+
+	switch options.encoreGraphics
+	case 0 
+		LoadPalette("WFZBase.act", 0, 128, 128, 255)
+		break
+	case 1 
+		LoadPalette("WFZEncore.act", 0, 128, 128, 255)
+		break
+	case 2
+		LoadPalette("WFZAtmospheric.act", 0, 128, 128, 255)
+		break
+	end switch
+
+	// Reset the boss flash color to just be a solid black for now
+	SetPaletteEntry(0, 86, 0x000000)
+	temp1 = 0
+	temp2 = 160
+	while temp2 <= 165
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(6, temp2, temp0)
+		temp2++
+		temp1++
+	loop
+
+	temp1 = 6
+	temp2 = 160
+	while temp2 <= 165
+		GetTableValue(temp0, temp1, WFZSetup_palCycleTable)
+		SetPaletteEntry(7, temp2, temp0)
+		temp2++
+		temp1++
+	loop
+
+	object[SLOT_ZONESETUP].type = TypeName[WFZ Setup]
+	object[SLOT_ZONESETUP].priority = PRIORITY_ACTIVE
+
+	WFZSetup_scrollVelocity.x = 0
+	WFZSetup_scrollVelocity.y = 0
+	
+	WFZSetup_hPropellerFrame = 0
+	WFZSetup_hPropellerTimer = 0
+	WFZSetup_vPropellerFrame = 0
+	WFZSetup_vPropellerTimer = 0
+	
+	// This level has a special cutscene and all for the main game, remove Animal Capsules outside of TA so that we can watch it
+	foreach (TypeName[Animal Prison], arrayPos0, ALL_ENTITIES)
+		if options.gameMode != MODE_TIMEATTACK
+			ResetObjectEntity(arrayPos0, TypeName[Blank Object], 0, 0, 0)
+		end if
+	next
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(0)
+end event
+
+
+event RSDKLoad
+	LoadSpriteSheet("Global/Display.gif")
+	SpriteFrame(-16, -16, 32, 32, 1, 143)
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event

@@ -1,0 +1,1145 @@
+// ----------------------------------
+// RSDK Project: Sonic 2
+// Script Description: Eggman Object
+// Script Author: Christian Whitehead/Simon Thomley
+// Unpacked by Rubberduckycooly's script unpacker
+// ----------------------------------
+
+// Using MCZEggman as a prefix here because there's like 12 "Eggman" objects in the game so it's less confusing this way
+
+// ========================
+// Aliases
+// ========================
+
+private alias object.value0  : object.timer
+private alias object.value1  : object.originPos.y
+private alias object.value2  : object.oscillationAngle
+private alias object.value3  : object.health
+private alias object.value4  : object.invincibilityTimer
+private alias object.value5  : object.exploding
+
+private alias object.value6  : object.boundsM
+private alias object.value7  : object.boundsL
+private alias object.value8  : object.boundsR
+private alias object.value9  : object.boundsT
+private alias object.value10 : object.boundsB
+
+// value11 is unused
+
+private alias object.value12 : object.flameAnimation
+private alias object.value13 : object.flameAnimTimer
+
+private alias object.value14 : object.lightsFrame
+
+private alias object.value15 : object.drillOffsetL.x
+private alias object.value16 : object.drillOffsetR.x
+private alias object.value17 : object.drillOffset.y
+private alias object.value18 : object.drillFrame
+private alias object.value19 : object.drillAnimSpeed
+
+private alias object.value20 : object.shakeStopPos
+private alias object.value21 : object.shakeTimer
+private alias object.value22 : object.eggmanFrame
+private alias object.value23 : object.mobileAnimTimer
+private alias object.value24 : object.flameFrame
+
+// Eggman States
+private alias 0  : MCZEGGMAN_AWAITPLAYER
+private alias 1  : MCZEGGMAN_ENTERDELAY
+private alias 2  : MCZEGGMAN_ENTEREGGMAN
+private alias 3  : MCZEGGMAN_RISE
+private alias 4  : MCZEGGMAN_LANDINGDRILLTURN
+private alias 5  : MCZEGGMAN_RISINGDRILLTURN
+private alias 6  : MCZEGGMAN_ADVANCELEFT
+private alias 7  : MCZEGGMAN_ADVANCERIGHT
+private alias 8  : MCZEGGMAN_EXPLODING
+private alias 9  : MCZEGGMAN_DEFEATFALL
+private alias 10 : MCZEGGMAN_DEFEATRISE
+private alias 11 : MCZEGGMAN_FLEE
+private alias 12 : MCZEGGMAN_ESCAPE
+
+// Eggman Animations
+private alias 0 : MCZEGGANI_INVISIBLE
+private alias 1 : MCZEGGANI_IDLE
+private alias 2 : MCZEGGANI_LAUGH
+private alias 3 : MCZEGGANI_HIT
+private alias 4 : MCZEGGANI_DEFEATED
+private alias 5 : MCZEGGANI_TOASTED
+private alias 6 : MCZEGGANI_PANIC
+
+// Jet States
+private alias 0 : FLAMEANI_INACITVE
+private alias 1 : FLAMEANI_ACITVE
+
+// Drill states
+private alias 0 : DRILL_ACTIVE
+private alias 1 : DRILL_FELLOFF
+
+// Player aliases
+private alias object.xpos 			: player.xpos
+private alias object.xvel 			: player.xvel
+private alias object.speed 			: player.speed
+private alias object.animation 		: player.animation
+private alias object.collisionRight : player.collisionRight
+private alias object.value40 		: player.hitboxLeft
+private alias object.value38 		: player.hitboxTop
+private alias object.value41 		: player.hitboxRight
+private alias object.value39 		: player.hitboxBottom
+
+// Music Events
+private alias 26 : SLOT_MUSICEVENT_BOSS
+
+private alias  0 : MUSICEVENT_FADETOBOSS
+private alias  1 : MUSICEVENT_FADETOSTAGE
+
+
+// ========================
+// Function Declarations
+// ========================
+
+reserve function MCZEggman_Oscillate
+reserve function MCZEggman_UpdateDrills
+reserve function MCZEggman_Function141
+
+
+// ========================
+// Tables
+// ========================
+
+private table MCZEggman_flameAnimTimerTable
+	214, 214, 215, 215, 216, 216, 217, 217
+end table
+
+
+// ========================
+// Function Definitions
+// ========================
+
+private function MCZEggman_Oscillate
+	// Used after getting defeated
+	Sin256(object.ypos, object.oscillationAngle)
+	object.ypos <<= 10
+	object.ypos += object.originPos.y
+	object.oscillationAngle += 2
+	object.oscillationAngle &= 0xFF
+end function
+
+
+private function MCZEggman_UpdateDrills
+	// Set the two drill's angles so that they can properly rotate
+	object[-1].angle = object.rotation
+	object[+1].angle = object.rotation
+
+	object[-1].frame = object.drillFrame
+	object[-1].frame >>= 2
+
+	if object.rotation > 88
+		object[-1].frame += 3
+		temp0 = object.rotation
+		temp0 -= 128
+		temp0 &= 511
+	else
+		temp0 = object.rotation
+	end if
+
+	// The two drills should use the same frame
+	object[+1].frame = object[-1].frame
+
+	// Animation of the drills is done here
+	object.drillFrame += object.drillAnimSpeed
+	object.drillFrame %= 12
+
+	object[-1].xpos = object.xpos
+	object[+1].xpos = object.xpos
+
+	if object.direction == FLIP_NONE
+		object[-1].xpos += object.drillOffsetL.x
+		object[+1].xpos += object.drillOffsetR.x
+		object[-1].rotation = 0x200
+		object[-1].rotation -= temp0
+		object[-1].rotation &= 0x1FF
+		object[+1].rotation = object[-1].rotation
+	else
+		object[-1].xpos -= object.drillOffsetL.x
+		object[+1].xpos -= object.drillOffsetR.x
+		object[-1].rotation = temp0
+		object[+1].rotation = temp0
+	end if
+
+	object[-1].ypos = object.ypos
+	object[-1].ypos += object.drillOffset.y
+	object[-1].direction = object.direction
+
+	object[+1].ypos = object.ypos
+	object[+1].ypos += object.drillOffset.y
+	object[+1].direction = object.direction
+end function
+
+
+private function MCZEggman_ShakeScreen
+	// Called when "burrowing" in the rock in order to shake the screen and spawn rocks
+	if object.ypos < object.shakeStopPos
+		object.shakeTimer++
+		object.shakeTimer %= 40
+		if object.shakeTimer == 8
+			PlaySfx(SfxName[Rumble], false)
+		end if
+
+		temp0 = object.shakeTimer
+		temp0 &= 3
+		if temp0 == 0
+			screen.shakeY = 2
+		end if
+		
+		temp0 = oscillation
+		temp0 &= 7
+		if temp0 == 0
+			temp0 = oscillation
+			temp0 &= 15
+			if temp0 == 0
+				temp0 = 1
+			else
+				temp0 = 0
+			end if
+			
+			Rand(temp1, screen.xsize)
+			temp2 = object.shakeTimer
+			temp2 <<= 4
+			temp1 += temp2
+			temp1 %= screen.xsize
+			temp1 -= screen.xcenter
+			temp1 <<= 16
+			temp1 += object.boundsM
+			temp2 = object.boundsT
+			temp2 += 0x900000
+			CreateTempObject(TypeName[Boss Rock], temp0, temp1, temp2)
+		end if
+	end if
+end function
+
+
+// ========================
+// Events
+// ========================
+
+event ObjectUpdate
+	switch object.state
+	case MCZEGGMAN_AWAITPLAYER
+		temp0 = object[-1].xpos
+		temp0 -= 0x100000
+		if player[0].xpos > temp0
+			// Set screen bounds
+			// object[-1] is drill A's slot, [+1] is drill B's slot
+			temp0 = object[-1].ixpos
+			temp0 -= screen.xcenter
+			stage.newXBoundary1 = temp0
+
+			temp0 = object[-1].ixpos
+			temp0 += screen.xcenter
+			stage.newXBoundary2 = temp0
+
+			temp0 = stage.newYBoundary2
+			temp0 -= screen.ysize
+			stage.newYBoundary1 = temp0
+
+			object.boundsM = object[-1].xpos
+
+			object.boundsL = -112
+			object.boundsL *= screen.xsize
+			object.boundsL /= 320
+			object.boundsL <<= 16
+
+			object.boundsR = object.boundsL
+			FlipSign(object.boundsR)
+
+			object.boundsL += object[-1].xpos
+			object.boundsR += object[-1].xpos
+
+			object.boundsT = object[-1].ypos
+			object.boundsT -= 0x1200000
+
+			object.boundsB = object[-1].ypos
+			object.boundsB -= 0x200000
+
+			object.shakeStopPos = object[+1].ypos
+			object.shakeStopPos += 0x280000
+
+			object.xpos = 16
+			object.xpos *= screen.xsize
+			object.xpos /= 320
+			object.xpos <<= 16
+			object.xpos += object[-1].xpos
+
+			object.ypos = object.boundsT
+
+			object.animation = MCZEGGANI_IDLE
+
+			// Start the boss music
+			ResetObjectEntity(SLOT_MUSICEVENT_BOSS, TypeName[Music Event], MUSICEVENT_FADETOBOSS, 0, 0)
+			object[SLOT_MUSICEVENT_BOSS].priority = PRIORITY_ACTIVE
+
+			// Spawn the drills
+			CheckCurrentStageFolder("MCZ")
+			if checkResult == true
+				// In Mystic Cave - no special action needed here
+				object[-1].type = TypeName[Eggman Drill]
+				object[+1].type = TypeName[Eggman Drill]
+			else
+				// In EGZ, the `Eggman Drill` namespace is already taken up by another object so use a renamed variant
+				object[-1].type = TypeName[Eggman Drill 2]
+				object[+1].type = TypeName[Eggman Drill 2]
+			end if
+
+			object.lightsFrame = 6
+
+			object.flameAnimation = FLAMEANI_ACITVE
+
+			object.drillOffsetL.x = -0x120000
+			object.drillOffsetR.x = 0x160000
+			CallFunction(MCZEggman_UpdateDrills) // Called to init the drills' other values
+
+			object.drillOffset.y = 0
+			
+#platform: USE_STANDALONE
+			object.health = 8
+#endplatform
+#platform: USE_ORIGINS
+			if game.bossOneLife == false
+				object.health = 8
+			else
+				object.health = 1
+			end if
+#endplatform
+
+			object.priority = PRIORITY_ACTIVE
+			object.state = MCZEGGMAN_ENTERDELAY
+		end if
+		break
+
+	case MCZEGGMAN_ENTERDELAY
+		object.timer++
+		if object.timer == 60
+			object.timer = 0
+			object.yvel = 0xC000
+			object.drillAnimSpeed = 2
+			object.state = MCZEGGMAN_ENTEREGGMAN
+		end if
+		break
+
+	case MCZEGGMAN_ENTEREGGMAN
+		object.ypos += object.yvel
+		if object.ypos >= object.boundsB
+			object.ypos = object.boundsB
+			object.lightsFrame = 7
+			object.flameAnimation = FLAMEANI_INACITVE
+			object.drillAnimSpeed = 1
+			if player[0].xpos > object.xpos
+				object.direction = FLIP_X
+			end if
+			object.state = MCZEGGMAN_LANDINGDRILLTURN
+		end if
+
+		CallFunction(MCZEggman_UpdateDrills)
+		CallFunction(MCZEggman_ShakeScreen)
+		break
+
+	case MCZEGGMAN_RISE
+		object.ypos += object.yvel
+		if object.ypos <= object.boundsT
+			object.ypos = object.boundsT
+			object.yvel = 0x10000
+			if player[0].xpos > object.boundsM
+				object.xpos = object.boundsL
+				object.direction = FLIP_X
+			else
+				object.xpos = object.boundsR
+				object.direction = FLIP_NONE
+			end if
+			object.state = MCZEGGMAN_ENTEREGGMAN
+		end if
+
+		CallFunction(MCZEggman_UpdateDrills)
+		CallFunction(MCZEggman_ShakeScreen)
+		break
+
+	case MCZEGGMAN_LANDINGDRILLTURN
+		// Turning the drills horizontally after burrowing out
+		object.timer++
+		if object.timer == 100
+			object.timer = 0
+			object.drillAnimSpeed = 2
+			if object.direction == FLIP_NONE
+				object.xvel = -0x20000
+				object.state = MCZEGGMAN_ADVANCELEFT
+			else
+				object.xvel = 0x20000
+				object.state = MCZEGGMAN_ADVANCERIGHT
+			end if
+		end if
+
+		if object.timer > 40
+			if object.rotation < 128
+				object.rotation += 4
+			end if
+
+			temp0 = 128
+			temp0 -= object.rotation
+			temp0 <<= 9
+			temp1 = object.rotation
+			temp1 <<= 9
+
+			object.drillOffsetL.x = -18
+			object.drillOffsetR.x = 22
+			object.drillOffsetL.x *= temp0
+			object.drillOffsetR.x *= temp0
+			object.drillOffset.y = 0
+			object.drillOffset.y *= temp0
+
+			temp2 = -6
+			temp3 = 34
+			temp2 *= temp1
+			temp3 *= temp1
+			temp4 = 4
+			temp4 *= temp1
+
+			object.drillOffsetL.x += temp2
+			object.drillOffsetR.x += temp3
+			object.drillOffset.y += temp4
+		end if
+
+		CallFunction(MCZEggman_UpdateDrills)
+		break
+
+	case MCZEGGMAN_RISINGDRILLTURN
+		// Turning the drills vertically in order to burrow back into the roof of rocks
+		object.timer++
+		if object.timer == 100
+			object.timer = 0
+			object.drillAnimSpeed = 2
+			object.yvel = -0xC000
+			object.lightsFrame = 6
+			object.state = MCZEGGMAN_RISE
+		end if
+
+		if object.timer > 40
+			if object.rotation > 0
+				object.rotation -= 4
+			end if
+
+			temp0 = 128
+			temp0 -= object.rotation
+			temp0 <<= 9
+			temp1 = object.rotation
+			temp1 <<= 9
+
+			object.drillOffsetL.x = -18
+			object.drillOffsetR.x = 22
+			object.drillOffsetL.x *= temp0
+			object.drillOffsetR.x *= temp0
+			object.drillOffset.y = 0
+			object.drillOffset.y *= temp0
+
+			temp2 = -6
+			temp3 = 34
+			temp2 *= temp1
+			temp3 *= temp1
+			temp4 = 4
+			temp4 *= temp1
+
+			object.drillOffsetL.x += temp2
+			object.drillOffsetR.x += temp3
+			object.drillOffset.y += temp4
+		end if
+
+		CallFunction(MCZEggman_UpdateDrills)
+		break
+
+	case MCZEGGMAN_ADVANCELEFT
+		object.xpos += object.xvel
+		if object.xpos <= object.boundsL
+			object.xpos = object.boundsL
+			object.flameAnimation = FLAMEANI_ACITVE
+			object.drillAnimSpeed = 1
+			object.state = MCZEGGMAN_RISINGDRILLTURN
+		end if
+
+		CallFunction(MCZEggman_UpdateDrills)
+		break
+
+	case MCZEGGMAN_ADVANCERIGHT
+		object.xpos += object.xvel
+		if object.xpos >= object.boundsR
+			object.xpos = object.boundsR
+			object.flameAnimation = FLAMEANI_ACITVE
+			object.drillAnimSpeed = 1
+			object.state = MCZEGGMAN_RISINGDRILLTURN
+		end if
+
+		CallFunction(MCZEggman_UpdateDrills)
+		break
+
+	case MCZEGGMAN_EXPLODING
+		object.timer++
+
+		if object.timer == 60
+			if object.direction == FLIP_NONE
+				object[-1].xvel = -0x10000
+			else
+				object[-1].xvel = 0x10000
+			end if
+			object[-1].yvel = -0x20000
+			object[-1].state = DRILL_FELLOFF
+		end if
+
+		if object.timer == 120
+			if object.direction == FLIP_NONE
+				object[+1].xvel = 0x10000
+			else
+				object[+1].xvel = -0x10000
+			end if
+			object[+1].yvel = -0x20000
+			object[+1].state = DRILL_FELLOFF
+		end if
+
+		if object.timer == 180
+			object.timer = 0
+			object.animation = MCZEGGANI_TOASTED
+			object.exploding = false
+			object.yvel = 0
+			object.state = MCZEGGMAN_DEFEATFALL
+			ResetObjectEntity(SLOT_MUSICEVENT_BOSS, TypeName[Music Event], MUSICEVENT_FADETOSTAGE, 0, 0)
+			object[SLOT_MUSICEVENT_BOSS].priority = PRIORITY_ACTIVE
+			temp0 = tileLayer[0].xsize
+			temp0 <<= 7
+			stage.newXBoundary2 = temp0
+		end if
+		break
+
+	case MCZEGGMAN_DEFEATFALL
+		object.ypos += object.yvel
+		object.yvel += 0x1800
+		object.timer++
+		if object.timer == 16
+			object.yvel = 0
+			object.timer = 0
+			object.animationTimer = 0
+			object.state++
+		end if
+		break
+
+	case MCZEGGMAN_DEFEATRISE
+		if object.timer < 24
+			object.ypos += object.yvel
+			object.yvel -= 0x800
+			object.timer++
+		else
+			object.timer = 0
+			object.yvel = 0
+			object.originPos.y = object.ypos
+			object.state++
+		end if
+		break
+
+	case MCZEGGMAN_FLEE
+		CallFunction(MCZEggman_Oscillate)
+		if object.timer < 8
+			object.timer++
+		else
+			object.timer = 0
+			object.animation = MCZEGGANI_PANIC
+			object.flameAnimation = FLAMEANI_ACITVE
+			object.animationTimer = 0
+			object.direction = FLIP_X
+			object.priority = PRIORITY_ACTIVE
+			
+#platform: USE_STANDALONE
+			temp0 = tileLayer[0].xsize
+			temp0 <<= 7
+			stage.newXBoundary2 = temp0
+#endplatform
+			
+			object.state++
+		end if
+		break
+
+	case MCZEGGMAN_ESCAPE
+		object.xpos += 0x40000
+		object.originPos.y -= 0x4000
+		CallFunction(MCZEggman_Oscillate)
+		if object.outOfBounds == true
+			ResetObjectEntity(object.entityPos, TypeName[Blank Object], 0, 0, 0)
+		end if
+		break
+
+	end switch
+
+	if object.health != 0
+		if object.invincibilityTimer > 0
+			// Update boss flashing
+			object.invincibilityTimer--
+			GetBit(temp0, object.invincibilityTimer, 0)
+			if temp0 == true // Palette flashing when hit
+				SetPaletteEntry(0, 086, 0x9090a0)
+				CopyPalette(5, 16, 0, 112, 8)
+			else
+				SetPaletteEntry(0, 86, 0x000000)
+				CopyPalette(5, 0, 0, 112, 8)
+			end if
+		end if
+
+		foreach (GROUP_PLAYERS, currentPlayer, ACTIVE_ENTITIES)
+			if object.invincibilityTimer < 32
+				CheckEqual(player[currentPlayer].animation, ANI_HURT)
+				temp0 = checkResult
+				CheckEqual(player[currentPlayer].animation, ANI_DYING)
+				temp0 |= checkResult
+				CheckEqual(player[currentPlayer].animation, ANI_DROWNING)
+				temp0 |= checkResult
+				if temp0 != false
+					if object.animation != MCZEGGANI_LAUGH
+						// If the player just got hurt, then start chuckling
+						object.animation = MCZEGGANI_LAUGH
+						object.animationTimer = 0
+					end if
+				end if
+
+				BoxCollisionTest(C_TOUCH, object.entityPos, -24, -24, 24, 24, currentPlayer, player[currentPlayer].hitboxLeft, player[currentPlayer].hitboxTop, player[currentPlayer].hitboxRight, player[currentPlayer].hitboxBottom)
+				if checkResult == true
+					CallFunction(Player_CheckHit)
+					if checkResult == true
+						object.health--
+						if object.health == 0
+#platform: USE_ORIGINS
+							CallNativeFunction2(NotifyCallback, NOTIFY_KILL_BOSS, 0)
+							CallNativeFunction2(NotifyCallback, NOTIFY_BOSS_END, 1)
+#endplatform
+
+							player.score += 1000
+							object.timer = 0
+							object.animation = MCZEGGANI_DEFEATED
+							object.flameAnimation = FLAMEANI_INACITVE
+							object.animationTimer = 0
+							object.exploding = true
+							object.originPos.y = object.ypos
+							object.state = MCZEGGMAN_EXPLODING
+							object[-1].interaction = false
+							object[+1].interaction = false
+							SetPaletteEntry(0, 65, 0x000000)
+						else
+							object.animation = MCZEGGANI_HIT
+							object.animationTimer = 0
+							object.invincibilityTimer = 64
+							PlaySfx(SfxName[Boss Hit], false)
+						end if
+					end if
+				end if
+			end if
+		next
+	end if
+
+	if object.state != MCZEGGMAN_ESCAPE
+		// Enforce the right wall
+		foreach (GROUP_PLAYERS, currentPlayer, ACTIVE_ENTITIES)
+			temp0 = player[currentPlayer].collisionRight
+			temp0 <<= 16
+			temp0 += player[currentPlayer].xpos
+			temp1 = stage.curXBoundary2
+			temp1 <<= 16
+			if temp0 > temp1
+				player[currentPlayer].xvel = 0
+				player[currentPlayer].speed = 0
+				player[currentPlayer].xpos = temp1
+				temp0 = player[currentPlayer].collisionRight
+				temp0 <<= 16
+				player[currentPlayer].xpos -= temp0
+			end if
+		next
+	end if
+
+	if object.exploding == true
+		temp0 = oscillation
+		temp0 &= 7
+		if temp0 == 0
+			Rand(temp0, 48)
+			temp0 -= 24
+			temp0 <<= 16
+			temp0 += object.xpos
+			Rand(temp1, 48)
+			temp1 -= 24
+			temp1 <<= 16
+			temp1 += object.ypos
+			CreateTempObject(TypeName[Explosion], 0, temp0, temp1)
+			object[tempObjectPos].drawOrder = 5
+			PlaySfx(SfxName[Explosion], false)
+		end if
+	end if
+end event
+
+
+event ObjectDraw
+	// Then draw Eggman himself, he's animated here as well
+	switch object.animation
+	case MCZEGGANI_INVISIBLE
+	default
+		break
+
+	case MCZEGGANI_IDLE
+		object.animationTimer++
+		object.eggmanFrame++
+		if object.eggmanFrame < 3
+			object.eggmanFrame = 3
+		end if
+		if object.eggmanFrame > 11
+			object.eggmanFrame = 3
+		end if
+		DrawSpriteFX(2, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.eggmanFrame, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(1, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(0, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case MCZEGGANI_LAUGH
+		object.animationTimer++
+		object.eggmanFrame++
+		if object.eggmanFrame < 12
+			object.eggmanFrame = 12
+		end if
+		if object.eggmanFrame > 108
+			object.animation = MCZEGGANI_IDLE
+		end if
+		if object.eggmanFrame > 107
+			if object[0].animation != ANI_DYING
+				object.animation = MCZEGGANI_IDLE
+			end if
+		end if
+		DrawSpriteFX(2, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.eggmanFrame, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(1, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(0, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case MCZEGGANI_HIT
+		object.animationTimer++
+		object.eggmanFrame++
+		if object.eggmanFrame < 109
+			object.eggmanFrame = 109
+		end if
+		if object.eggmanFrame > 139
+			object.eggmanFrame = 109
+		end if
+		DrawSpriteFX(2, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.eggmanFrame, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(1, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(0, FX_FLIP, object.xpos, object.ypos)
+		if object.animationTimer == 30
+			object.animationTimer = 0
+			object.animation = MCZEGGANI_IDLE
+		end if
+		break
+
+	case MCZEGGANI_DEFEATED
+		object.animationTimer++
+		object.eggmanFrame++
+		if object.eggmanFrame < 140
+			object.eggmanFrame = 140
+		end if
+		if object.eggmanFrame > 175
+			object.eggmanFrame = 140
+		end if
+		DrawSpriteFX(2, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.eggmanFrame, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(1, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(0, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case MCZEGGANI_TOASTED
+		object.animationTimer++
+		object.eggmanFrame++
+		if object.eggmanFrame < 140
+			object.eggmanFrame = 140
+		end if
+		if object.eggmanFrame > 175
+			object.eggmanFrame = 140
+		end if
+		DrawSpriteFX(2, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.eggmanFrame, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(1, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(0, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case MCZEGGANI_PANIC
+		object.animationTimer++
+		object.eggmanFrame++
+		if object.eggmanFrame < 176
+			object.eggmanFrame = 176
+		end if
+		if object.eggmanFrame > 193
+			object.eggmanFrame = 176
+		end if
+		DrawSpriteFX(2, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(object.eggmanFrame, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(1, FX_FLIP, object.xpos, object.ypos)
+		DrawSpriteFX(0, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	end switch
+
+	switch object.flameAnimation
+	case FLAMEANI_INACITVE
+		// The jet isn't "on" so just draw the frame without any fire coming from it
+		DrawSpriteFX(213, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	case FLAMEANI_ACITVE
+		// The jet is active, animate it
+		GetTableValue(temp0, object.flameAnimTimer, MCZEggman_flameAnimTimerTable)
+		object.flameAnimTimer++
+		object.flameAnimTimer &= 7
+		DrawSpriteFX(temp0, FX_FLIP, object.xpos, object.ypos)
+		break
+
+	end switch
+	if object.lightsFrame == 7 // ??? - This could be a simple `DrawSpriteFX(object.lightsFrame, ...)` instead, as the variable's set up like that
+		DrawSpriteFX(212, FX_FLIP, object.xpos, object.ypos)
+	end if
+end event
+
+
+event ObjectStartup
+	CheckCurrentStageFolder("MCZ")
+	LoadPalette("BossFlash.act", 5, 0, 0, 32)
+	if checkResult == true
+		if stage.playerListPos != PLAYER_KNUCKLES_A
+			LoadSpriteSheet("Global/Eggman.gif")
+		else
+			LoadSpriteSheet("Global/EggRobo.gif")
+		end if
+		
+		// Empty Egg Mobile
+		SpriteFrame(-40, -37, 70, 58, 426, 67) // Frame 0
+
+		// Window
+		SpriteFrame(-32, -19, 64, 11, 83, 97) // Frame 1
+
+		// Egg Mobile Seat
+		SpriteFrame(-5, -28, 38, 20, 83, 138) // Frame 2
+		
+		// Eggman Idle
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 3
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 4
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 5
+		SpriteFrame(-25, -28, 40, 23, 1, 25) // Frame 6
+		SpriteFrame(-25, -28, 40, 23, 1, 25) // Frame 7
+		SpriteFrame(-25, -28, 40, 23, 1, 25) // Frame 8
+		SpriteFrame(-25, -28, 40, 23, 1, 49) // Frame 9
+		SpriteFrame(-25, -28, 40, 23, 1, 49) // Frame 10
+		SpriteFrame(-25, -28, 40, 23, 1, 49) // Frame 11
+
+		//Eggman Laugh
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 12
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 13
+
+		SpriteFrame(-25, -28, 40, 23, 1, 73) // Frame 14
+		SpriteFrame(-25, -28, 40, 23, 1, 73) // Frame 15
+		SpriteFrame(-25, -28, 40, 23, 1, 73) // Frame 16
+		SpriteFrame(-25, -28, 40, 23, 1, 73) // Frame 17
+
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 18
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 19
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 20
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 21
+
+		SpriteFrame(-25, -28, 40, 23, 1, 145) // Frame 22
+		SpriteFrame(-25, -28, 40, 23, 1, 145) // Frame 23
+		SpriteFrame(-25, -28, 40, 23, 1, 145) // Frame 24
+		SpriteFrame(-25, -28, 40, 23, 1, 145) // Frame 25
+
+		SpriteFrame(-25, -28, 40, 23, 1, 121) // Frame 26
+		SpriteFrame(-25, -28, 40, 23, 1, 121) // Frame 27
+		SpriteFrame(-25, -28, 40, 23, 1, 121) // Frame 28
+		SpriteFrame(-25, -28, 40, 23, 1, 121) // Frame 29
+
+		SpriteFrame(-25, -28, 40, 23, 1, 145) // Frame 30
+		SpriteFrame(-25, -28, 40, 23, 1, 145) // Frame 31
+		SpriteFrame(-25, -28, 40, 23, 1, 145) // Frame 32
+		SpriteFrame(-25, -28, 40, 23, 1, 145) // Frame 33
+
+		SpriteFrame(-25, -28, 40, 23, 1, 121) // Frame 34
+		SpriteFrame(-25, -28, 40, 23, 1, 121) // Frame 35
+		SpriteFrame(-25, -28, 40, 23, 1, 121) // Frame 36
+		SpriteFrame(-25, -28, 40, 23, 1, 121) // Frame 37
+
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 38
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 39
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 40
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 41
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 42
+
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 43
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 44
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 45
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 46
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 47
+
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 48
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 49
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 50
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 51
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 52
+
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 53
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 54
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 55
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 56
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 57
+
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 58
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 59
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 60
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 61
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 62
+
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 63
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 64
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 65
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 66
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 67
+
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 68
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 69
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 70
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 71
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 72
+
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 73
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 74
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 75
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 76
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 77
+
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 78
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 79
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 80
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 81
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 82
+
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 83
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 84
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 85
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 86
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 87
+
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 88
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 89
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 90
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 91
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 92
+
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 93
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 94
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 95
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 96
+		SpriteFrame(-25, -28, 40, 23, 1, 97) // Frame 97
+
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 98
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 99
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 10
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 101
+		SpriteFrame(-25, -28, 40, 23, 1, 169) // Frame 102
+
+		SpriteFrame(-25, -28, 40, 23, 1, 73) // Frame 103
+		SpriteFrame(-25, -28, 40, 23, 1, 73) // Frame 104
+		SpriteFrame(-25, -28, 40, 23, 1, 73) // Frame 105
+		SpriteFrame(-25, -28, 40, 23, 1, 73) // Frame 106
+
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 107
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 108
+
+		// Eggman Hurt
+		SpriteFrame(-25, -28, 40, 23, 1, 193) // Frame 109
+		SpriteFrame(-25, -28, 40, 23, 1, 193) // Frame 110
+
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 111
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 112
+
+		SpriteFrame(-25, -28, 40, 23, 42, 1) // Frame 113
+		SpriteFrame(-25, -28, 40, 23, 42, 1) // Frame 114
+
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 115
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 116
+
+		SpriteFrame(-25, -28, 40, 23, 42, 25) // Frame 117
+		SpriteFrame(-25, -28, 40, 23, 42, 25) // Frame 118
+
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 119
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 120
+
+		SpriteFrame(-25, -28, 40, 23, 42, 49) // Frame 121
+		SpriteFrame(-25, -28, 40, 23, 42, 49) // Frame 122
+
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 123
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 124
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 125
+
+		SpriteFrame(-25, -28, 40, 23, 42, 73) // Frame 126
+		SpriteFrame(-25, -28, 40, 23, 42, 73) // Frame 127
+		SpriteFrame(-25, -28, 40, 23, 42, 73) // Frame 128
+
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 129
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 130
+		SpriteFrame(-25, -28, 40, 23, 1, 217) // Frame 131
+
+		SpriteFrame(-25, -28, 40, 23, 42, 97) // Frame 132
+		SpriteFrame(-25, -28, 40, 23, 42, 97) // Frame 133
+		SpriteFrame(-25, -28, 40, 23, 42, 97) // Frame 134
+		SpriteFrame(-25, -28, 40, 23, 42, 97) // Frame 135
+		SpriteFrame(-25, -28, 40, 23, 42, 97) // Frame 136
+		SpriteFrame(-25, -28, 40, 23, 42, 97) // Frame 137
+
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 138
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 139
+
+		// Eggman Toasted
+		SpriteFrame(-25, -28, 40, 23, 42, 121) // Frame 140
+		SpriteFrame(-25, -28, 40, 23, 42, 121) // Frame 141
+		SpriteFrame(-25, -28, 40, 23, 42, 121) // Frame 142
+		SpriteFrame(-25, -28, 40, 23, 42, 121) // Frame 143
+		SpriteFrame(-25, -28, 40, 23, 42, 121) // Frame 144
+		SpriteFrame(-25, -28, 40, 23, 42, 121) // Frame 145
+		SpriteFrame(-25, -28, 40, 23, 42, 145) // Frame 146
+		SpriteFrame(-25, -28, 40, 23, 42, 145) // Frame 147
+		SpriteFrame(-25, -28, 40, 23, 42, 145) // Frame 148
+		SpriteFrame(-25, -28, 40, 23, 42, 145) // Frame 149
+		SpriteFrame(-25, -28, 40, 23, 42, 145) // Frame 150
+		SpriteFrame(-25, -28, 40, 23, 42, 145) // Frame 151
+		SpriteFrame(-25, -28, 40, 23, 42, 169) // Frame 152
+		SpriteFrame(-25, -28, 40, 23, 42, 169) // Frame 153
+		SpriteFrame(-25, -28, 40, 23, 42, 169) // Frame 154
+		SpriteFrame(-25, -28, 40, 23, 42, 169) // Frame 155
+		SpriteFrame(-25, -28, 40, 23, 42, 169) // Frame 156
+		SpriteFrame(-25, -28, 40, 23, 42, 169) // Frame 157
+		SpriteFrame(-25, -28, 40, 23, 42, 193) // Frame 158
+		SpriteFrame(-25, -28, 40, 23, 42, 193) // Frame 159
+		SpriteFrame(-25, -28, 40, 23, 42, 193) // Frame 160
+		SpriteFrame(-25, -28, 40, 23, 42, 193) // Frame 161
+		SpriteFrame(-25, -28, 40, 23, 42, 193) // Frame 162
+		SpriteFrame(-25, -28, 40, 23, 42, 193) // Frame 163
+		SpriteFrame(-25, -28, 40, 23, 42, 217) // Frame 164
+		SpriteFrame(-25, -28, 40, 23, 42, 217) // Frame 165
+		SpriteFrame(-25, -28, 40, 23, 42, 217) // Frame 166
+		SpriteFrame(-25, -28, 40, 23, 42, 217) // Frame 167
+		SpriteFrame(-25, -28, 40, 23, 42, 217) // Frame 168
+		SpriteFrame(-25, -28, 40, 23, 42, 217) // Frame 169
+		SpriteFrame(-25, -28, 40, 23, 83, 1) // Frame 170
+		SpriteFrame(-25, -28, 40, 23, 83, 1) // Frame 171
+		SpriteFrame(-25, -28, 40, 23, 83, 1) // Frame 172
+		SpriteFrame(-25, -28, 40, 23, 83, 1) // Frame 173
+		SpriteFrame(-25, -28, 40, 23, 83, 1) // Frame 174
+		SpriteFrame(-25, -28, 40, 23, 83, 1) // Frame 175
+
+		// Eggman Sweat
+		SpriteFrame(-25, -28, 40, 23, 83, 25) // Frame 176
+		SpriteFrame(-25, -28, 40, 23, 83, 25) // Frame 177
+		SpriteFrame(-25, -28, 40, 23, 83, 25) // Frame 178
+		SpriteFrame(-25, -28, 40, 23, 83, 49) // Frame 179
+		SpriteFrame(-25, -28, 40, 23, 83, 49) // Frame 180
+		SpriteFrame(-25, -28, 40, 23, 83, 49) // Frame 181
+		SpriteFrame(-25, -28, 40, 23, 83, 73) // Frame 182
+		SpriteFrame(-25, -28, 40, 23, 83, 73) // Frame 183
+		SpriteFrame(-25, -28, 40, 23, 83, 73) // Frame 184
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 185
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 186
+		SpriteFrame(-25, -28, 40, 23, 1, 1) // Frame 187
+		SpriteFrame(-25, -28, 40, 23, 1, 25) // Frame 188
+		SpriteFrame(-25, -28, 40, 23, 1, 25) // Frame 189
+		SpriteFrame(-25, -28, 40, 23, 1, 25) // Frame 190
+		SpriteFrame(-25, -28, 40, 23, 1, 49) // Frame 191
+		SpriteFrame(-25, -28, 40, 23, 1, 49) // Frame 192
+		SpriteFrame(-25, -28, 40, 23, 1, 49) // Frame 193
+
+		// Thruster Frames
+		SpriteFrame(32, 4, 10, 9, 133, 138) // Frame 194
+		SpriteFrame(31, 3, 15, 11, 83, 159) // Frame 195
+		SpriteFrame(31, 4, 10, 9, 122, 138) // Frame 196
+		SpriteFrame(31, 4, 13, 9, 122, 148) // Frame 197
+		SpriteFrame(31, 3, 25, 11, 99, 159) // Frame 198
+
+		// Explosion Flame Frames
+		SpriteFrame(31, 2, 22, 14, 125, 158) // Frame 199
+		SpriteFrame(31, 2, 22, 14, 125, 158) // Frame 200
+		SpriteFrame(31, -5, 32, 26, 83, 173) // Frame 201
+		SpriteFrame(31, -5, 32, 26, 83, 173) // Frame 202
+		SpriteFrame(31, -5, 32, 26, 83, 227) // Frame 203
+		SpriteFrame(31, -5, 32, 26, 83, 227) // Frame 204
+		SpriteFrame(31, -5, 32, 26, 83, 200) // Frame 205
+
+		SpriteFrame(32, 2, 22, 14, 125, 158) // Frame 206
+		SpriteFrame(31, 3, 15, 11, 83, 159) // Frame 207
+		SpriteFrame(32, 4, 10, 9, 133, 138) // Frame 208
+		SpriteFrame(31, 4, 10, 9, 122, 138) // Frame 209
+		SpriteFrame(31, 4, 13, 9, 122, 148) // Frame 210
+		SpriteFrame(31, 3, 25, 11, 99, 159) // Frame 211
+
+		SpriteFrame(-36, 0, 17, 16, 321, 150)    // 212  - Ship, lights on frame
+		SpriteFrame(-8, 18, 24, 8, 157, 170)   // 213  - Jet frame 1
+		SpriteFrame(-8, 18, 24, 16, 157, 170)  // 214  - Jet frame 2
+		SpriteFrame(-8, 18, 24, 20, 298, 78)  // 215  - Jet frame 3
+		SpriteFrame(-8, 18, 24, 32, 190, 151)  // 216 - Jet frame 4
+		SpriteFrame(-8, 18, 24, 24, 473, 126)  // 217 - Jet frame 5
+
+		if options.vsMode == true
+			// No bosses in 2P
+			foreach (TypeName[Eggman], arrayPos0, ALL_ENTITIES)
+				object[arrayPos0].type = TypeName[Blank Object]
+			next
+		end if
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-26, -24, 44, 16, 1, 5)
+		SpriteFrame(-26, -24, 44, 16, 62, 5)
+		SpriteFrame(-26, -24, 44, 16, 1, 26)
+		SpriteFrame(-26, -24, 44, 16, 62, 26)
+		SpriteFrame(-26, -24, 44, 16, 1, 47)
+		SpriteFrame(-26, -24, 44, 16, 62, 47)
+		SpriteFrame(-38, -37, 70, 58, 182, 197)
+		SpriteFrame(-34, 0, 17, 16, 182, 180)
+		SpriteFrame(-8, 18, 24, 8, 388, 227)
+		SpriteFrame(-8, 18, 24, 16, 388, 210)
+		SpriteFrame(-8, 18, 24, 32, 388, 177)
+		SpriteFrame(3, -28, 11, 8, 45, 88)
+	end if
+end event
+
+
+// ========================
+// Editor Events
+// ========================
+
+event RSDKDraw
+	DrawSprite(1) // ship
+	DrawSprite(0) // robotnik
+	
+	if editor.showGizmos == true
+		editor.drawingOverlay = true
+		
+		// TODO: boss stuff
+		
+		editor.drawingOverlay = false
+	end if
+end event
+
+
+event RSDKLoad
+	CheckCurrentStageFolder("MCZ")
+	if checkResult == true
+		LoadSpriteSheet("MCZ/Objects.gif")
+		SpriteFrame(-26, -24, 44, 16, 34, 48)
+		SpriteFrame(-38, -37, 70, 58, 74, 197)
+	else
+		LoadSpriteSheet("MBZ/Objects.gif")
+		SpriteFrame(-26, -24, 44, 16, 1, 5)
+		SpriteFrame(-38, -37, 70, 58, 182, 197)
+	end if
+	
+	SetVariableAlias(ALIAS_VAR_PROPVAL, "unused")
+end event
