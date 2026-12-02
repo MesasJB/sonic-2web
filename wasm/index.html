@@ -105,7 +105,7 @@
   </div>
 
 <script>
-  var BUILD_VERSION = '10';   // subí este número si publicás una compilación nueva
+  var BUILD_VERSION = '11';   // subí este número si publicás una compilación nueva
   var statusEl   = document.getElementById('status');
   var progressEl = document.getElementById('progress');
   var playBtn    = document.getElementById('playBtn');
@@ -440,7 +440,7 @@
   var Module = {
     canvas: canvas,
     preRun: [restoreSaves, writeDebugSettings],
-    locateFile: function (path) { return /\.wasm$/.test(path) ? path + '?v=' + BUILD_VERSION : path; },
+    locateFile: function (path) { return /\.(wasm|data)$/.test(path) ? path + '?v=' + BUILD_VERSION : path; },
     print: function () { pushLog(arguments); console.log.apply(console, arguments); },
     printErr: function () { pushLog(arguments); console.warn.apply(console, arguments); },
     onAbort: function (what) { showCrash(String(what)); },
